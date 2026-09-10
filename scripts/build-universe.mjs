@@ -126,7 +126,7 @@ const suffixOf = (sym) => (sym.match(/\.[A-Z]+$/) || [''])[0]
 
 // Erlaubte Börsen je Region – verhindert Fehltreffer (z. B. "Atlas Copco" -> US-Ticker ATLC)
 const EU_EXCHANGES = new Set(['.DE', '.PA', '.L', '.AS', '.MC', '.MI', '.BR', '.HE', '.ST', '.SW', '.CO', '.OL', '.VI', '.LS', '.IR', '.AT', '.F', '.MU', '.SG', '.DU', '.HM', '.BE', '.HA'])
-const EM_EXCHANGES = new Set(['.KS', '.KQ', '.TW', '.TWO', '.HK', '.NS', '.BO', '.SA'])
+const EM_EXCHANGES = new Set(['.KS', '.KQ', '.TW', '.TWO', '.HK', '.NS', '.BO', '.SA', '.WA', '.AT', '.BK', '.IS'])
 function acceptForRegion(region, sym) {
   const suf = suffixOf(sym)
   if (region === 'US') return suf === '' // bare Symbol (inkl. BRK-B)

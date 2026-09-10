@@ -1,7 +1,25 @@
 {
  "comment": "Regelbasiert aus S&P 500 (datahub) + europäischen Indizes (pytickersymbols) + kuratierten JP/EM/Must-haves. Jeder Ticker gegen Yahoo validiert. Neu erzeugen: npm run build:universe",
- "builtAt": "2026-07-27T09:52:59.882Z",
+ "builtAt": "2026-09-10T21:49:10.817Z",
  "stocks": [
+  {
+   "ticker": "ADVANC.BK",
+   "name": "Advanced Info Service",
+   "region": "EM",
+   "sector": "Kommunikation"
+  },
+  {
+   "ticker": "AOT.BK",
+   "name": "Airports of Thailand",
+   "region": "EM",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "AKBNK.IS",
+   "name": "Akbank",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
   {
    "ticker": "9988.HK",
    "name": "Alibaba",
@@ -10,10 +28,34 @@
    "deTicker": "AHL1.F"
   },
   {
+   "ticker": "ALE.WA",
+   "name": "Allegro",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "ALPHA.AT",
+   "name": "Alpha Services and Holdings",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "ABEV3.SA",
+   "name": "Ambev",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
    "ticker": "3711.TW",
    "name": "ASE Technology",
    "region": "EM",
    "sector": "Technologie"
+  },
+  {
+   "ticker": "B3SA3.SA",
+   "name": "B3",
+   "region": "EM",
+   "sector": "Finanzen"
   },
   {
    "ticker": "BBAS3.SA",
@@ -23,11 +65,47 @@
    "deTicker": "BZLA.MU"
   },
   {
+   "ticker": "BBL.BK",
+   "name": "Bangkok Bank",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "BIMAS.IS",
+   "name": "BIM Birlesik Magazalar",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
    "ticker": "1211.HK",
    "name": "BYD",
    "region": "EM",
    "sector": "Auto",
    "deTicker": "4BY1.F"
+  },
+  {
+   "ticker": "2882.TW",
+   "name": "Cathay Financial Holding",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "CDR.WA",
+   "name": "CD Projekt",
+   "region": "EM",
+   "sector": "Medien"
+  },
+  {
+   "ticker": "068270.KS",
+   "name": "Celltrion",
+   "region": "EM",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "CRC.BK",
+   "name": "Central Retail",
+   "region": "EM",
+   "sector": "Konsum"
   },
   {
    "ticker": "2412.TW",
@@ -37,11 +115,83 @@
    "deTicker": "CHWD.F"
   },
   {
+   "ticker": "CPALL.BK",
+   "name": "CP All",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "2308.TW",
+   "name": "Delta Electronics",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "DNP.WA",
+   "name": "Dino Polska",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "EREGL.IS",
+   "name": "Eregli Demir ve Celik",
+   "region": "EM",
+   "sector": "Rohstoffe"
+  },
+  {
+   "ticker": "EUROB.AT",
+   "name": "Eurobank",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "FROTO.IS",
+   "name": "Ford Otosan",
+   "region": "EM",
+   "sector": "Auto"
+  },
+  {
+   "ticker": "2881.TW",
+   "name": "Fubon Financial Holding",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "GULF.BK",
+   "name": "Gulf Development",
+   "region": "EM",
+   "sector": "Versorger"
+  },
+  {
    "ticker": "HDFCBANK.NS",
    "name": "HDFC Bank",
    "region": "EM",
    "sector": "Finanzen",
    "deTicker": "HDFA.F"
+  },
+  {
+   "ticker": "ELPE.AT",
+   "name": "HellenIQ Energy",
+   "region": "EM",
+   "sector": "Energie"
+  },
+  {
+   "ticker": "2317.TW",
+   "name": "Hon Hai Precision (Foxconn)",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "012330.KS",
+   "name": "Hyundai Mobis",
+   "region": "EM",
+   "sector": "Auto"
+  },
+  {
+   "ticker": "005380.KS",
+   "name": "Hyundai Motor",
+   "region": "EM",
+   "sector": "Auto"
   },
   {
    "ticker": "ICICIBANK.NS",
@@ -72,11 +222,47 @@
    "deTicker": "013A.F"
   },
   {
+   "ticker": "035720.KS",
+   "name": "Kakao",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "KBANK.BK",
+   "name": "Kasikornbank",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
    "ticker": "105560.KS",
    "name": "KB Financial",
    "region": "EM",
    "sector": "Finanzen",
    "deTicker": "KBIA.F"
+  },
+  {
+   "ticker": "KGH.WA",
+   "name": "KGHM",
+   "region": "EM",
+   "sector": "Rohstoffe"
+  },
+  {
+   "ticker": "000270.KS",
+   "name": "Kia",
+   "region": "EM",
+   "sector": "Auto"
+  },
+  {
+   "ticker": "KCHOL.IS",
+   "name": "Koc Holding",
+   "region": "EM",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "3008.TW",
+   "name": "Largan Precision",
+   "region": "EM",
+   "sector": "Technologie"
   },
   {
    "ticker": "LT.NS",
@@ -86,11 +272,59 @@
    "deTicker": "LTO.F"
   },
   {
+   "ticker": "051910.KS",
+   "name": "LG Chem",
+   "region": "EM",
+   "sector": "Chemie"
+  },
+  {
+   "ticker": "373220.KS",
+   "name": "LG Energy Solution",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "RENT3.SA",
+   "name": "Localiza",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "LPP.WA",
+   "name": "LPP",
+   "region": "EM",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "2454.TW",
+   "name": "MediaTek",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
    "ticker": "3690.HK",
    "name": "Meituan",
    "region": "EM",
    "sector": "Konsum",
    "deTicker": "9MD2.F"
+  },
+  {
+   "ticker": "ETE.AT",
+   "name": "National Bank of Greece",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "035420.KS",
+   "name": "NAVER",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "HTO.AT",
+   "name": "OTE",
+   "region": "EM",
+   "sector": "Kommunikation"
   },
   {
    "ticker": "PETR4.SA",
@@ -107,6 +341,30 @@
    "deTicker": "PZX.F"
   },
   {
+   "ticker": "TPEIR.AT",
+   "name": "Piraeus Financial Holdings",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "PKN.WA",
+   "name": "PKN Orlen",
+   "region": "EM",
+   "sector": "Energie"
+  },
+  {
+   "ticker": "PKO.WA",
+   "name": "PKO Bank Polski",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "003670.KS",
+   "name": "POSCO Future M",
+   "region": "EM",
+   "sector": "Chemie"
+  },
+  {
    "ticker": "005490.KS",
    "name": "POSCO Holdings",
    "region": "EM",
@@ -114,11 +372,40 @@
    "deTicker": "PKX.F"
   },
   {
-   "ticker": "RELIANCE.NS",
-   "name": "Reliance Industries",
+   "ticker": "PTT.BK",
+   "name": "PTT",
    "region": "EM",
-   "sector": "Energie",
-   "deTicker": "RLI.F"
+   "sector": "Energie"
+  },
+  {
+   "ticker": "PPC.AT",
+   "name": "Public Power Corporation",
+   "region": "EM",
+   "sector": "Versorger"
+  },
+  {
+   "ticker": "PZU.WA",
+   "name": "PZU",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "2382.TW",
+   "name": "Quanta Computer",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "SAHOL.IS",
+   "name": "Sabanci Holding",
+   "region": "EM",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "207940.KS",
+   "name": "Samsung Biologics",
+   "region": "EM",
+   "sector": "Gesundheit"
   },
   {
    "ticker": "005930.KS",
@@ -135,11 +422,29 @@
    "deTicker": "XSDG.MU"
   },
   {
+   "ticker": "SAN.WA",
+   "name": "Santander Bank Polska",
+   "region": "EM",
+   "sector": "Finanzen"
+  },
+  {
    "ticker": "055550.KS",
    "name": "Shinhan Financial",
    "region": "EM",
    "sector": "Finanzen",
    "deTicker": "KSF1.F"
+  },
+  {
+   "ticker": "SCC.BK",
+   "name": "Siam Cement",
+   "region": "EM",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "SISE.IS",
+   "name": "Sise Cam",
+   "region": "EM",
+   "sector": "Chemie"
   },
   {
    "ticker": "000660.KS",
@@ -149,11 +454,35 @@
    "deTicker": "HY9H.F"
   },
   {
+   "ticker": "096770.KS",
+   "name": "SK Innovation",
+   "region": "EM",
+   "sector": "Energie"
+  },
+  {
+   "ticker": "SUZB3.SA",
+   "name": "Suzano",
+   "region": "EM",
+   "sector": "Rohstoffe"
+  },
+  {
    "ticker": "0700.HK",
    "name": "Tencent",
    "region": "EM",
    "sector": "Technologie",
    "deTicker": "NNN1.F"
+  },
+  {
+   "ticker": "TITC.AT",
+   "name": "Titan Cement",
+   "region": "EM",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "TRUE.BK",
+   "name": "True Corporation",
+   "region": "EM",
+   "sector": "Kommunikation"
   },
   {
    "ticker": "2330.TW",
@@ -163,6 +492,30 @@
    "deTicker": "TSFA.F"
   },
   {
+   "ticker": "TUPRS.IS",
+   "name": "Tupras",
+   "region": "EM",
+   "sector": "Energie"
+  },
+  {
+   "ticker": "TCELL.IS",
+   "name": "Turkcell",
+   "region": "EM",
+   "sector": "Kommunikation"
+  },
+  {
+   "ticker": "THYAO.IS",
+   "name": "Turkish Airlines",
+   "region": "EM",
+   "sector": "Logistik"
+  },
+  {
+   "ticker": "2303.TW",
+   "name": "United Microelectronics",
+   "region": "EM",
+   "sector": "Technologie"
+  },
+  {
    "ticker": "VALE3.SA",
    "name": "Vale",
    "region": "EM",
@@ -170,17 +523,17 @@
    "deTicker": "CVLC.SG"
   },
   {
+   "ticker": "WEGE3.SA",
+   "name": "WEG",
+   "region": "EM",
+   "sector": "Industrie"
+  },
+  {
    "ticker": "1810.HK",
    "name": "Xiaomi",
    "region": "EM",
    "sector": "Technologie",
    "deTicker": "3CP2.F"
-  },
-  {
-   "ticker": "1U1.DE",
-   "name": "1&1",
-   "region": "EU",
-   "sector": "Sonstige"
   },
   {
    "ticker": "III.L",
@@ -213,7 +566,7 @@
    "sector": "Rohstoffe"
   },
   {
-   "ticker": "B3K.F",
+   "ticker": "ACKB.BR",
    "name": "Ackermans & van Haaren",
    "region": "EU",
    "sector": "Industrie"
@@ -261,7 +614,7 @@
    "sector": "Industrie"
   },
   {
-   "ticker": "AGS.BR",
+   "ticker": "FO4N.F",
    "name": "Ageas",
    "region": "EU",
    "sector": "Finanzen"
@@ -279,7 +632,7 @@
    "sector": "Chemie"
   },
   {
-   "ticker": "AIR.PA",
+   "ticker": "AIR.MC",
    "name": "Airbus",
    "region": "EU",
    "sector": "Industrie"
@@ -309,7 +662,7 @@
    "sector": "Industrie"
   },
   {
-   "ticker": "ALV.DE",
+   "ticker": "ALV.F",
    "name": "Allianz",
    "region": "EU",
    "sector": "Finanzen"
@@ -343,6 +696,12 @@
    "name": "Amundi",
    "region": "EU",
    "sector": "Finanzen"
+  },
+  {
+   "ticker": "ANDR.VI",
+   "name": "Andritz",
+   "region": "EU",
+   "sector": "Industrie"
   },
   {
    "ticker": "AAL.L",
@@ -387,7 +746,7 @@
    "sector": "Technologie"
   },
   {
-   "ticker": "ASSA-B.ST",
+   "ticker": "ALZC.F",
    "name": "Assa Abloy",
    "region": "EU",
    "sector": "Konsum"
@@ -411,7 +770,7 @@
    "sector": "Technologie"
   },
   {
-   "ticker": "ACO4.F",
+   "ticker": "ATCO-A.ST",
    "name": "Atlas Copco",
    "region": "EU",
    "sector": "Industrie"
@@ -531,7 +890,7 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "BC8.DE",
+   "ticker": "BC8.F",
    "name": "Bechtle",
    "region": "EU",
    "sector": "Technologie"
@@ -669,12 +1028,6 @@
    "sector": "Gesundheit"
   },
   {
-   "ticker": "CARL-B.CO",
-   "name": "Carlsberg",
-   "region": "EU",
-   "sector": "Konsum"
-  },
-  {
    "ticker": "CARM.PA",
    "name": "Carmila",
    "region": "EU",
@@ -753,7 +1106,7 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "CON.DE",
+   "ticker": "CON.F",
    "name": "Continental AG",
    "region": "EU",
    "sector": "Auto"
@@ -789,7 +1142,7 @@
    "sector": "Rohstoffe"
   },
   {
-   "ticker": "CRDA.L",
+   "ticker": "6CMB.F",
    "name": "Croda International",
    "region": "EU",
    "sector": "Chemie"
@@ -909,16 +1262,16 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "DIC.VI",
-   "name": "DIC ASSET AG",
-   "region": "EU",
-   "sector": "Immobilien"
-  },
-  {
    "ticker": "DNB.OL",
    "name": "DNB Bank",
    "region": "EU",
    "sector": "Finanzen"
+  },
+  {
+   "ticker": "DOC.VI",
+   "name": "DO & CO",
+   "region": "EU",
+   "sector": "Konsum"
   },
   {
    "ticker": "DRW3.DE",
@@ -957,7 +1310,7 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "ELIA.VI",
+   "ticker": "ELI.BR",
    "name": "Elia",
    "region": "EU",
    "sector": "Sonstige"
@@ -1005,7 +1358,7 @@
    "sector": "Versorger"
   },
   {
-   "ticker": "EKT.F",
+   "ticker": "EKT.DE",
    "name": "Energiekontor",
    "region": "EU",
    "sector": "Sonstige"
@@ -1035,10 +1388,10 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "ERIC-B.ST",
+   "ticker": "ERIC-A.ST",
    "name": "Ericsson",
    "region": "EU",
-   "sector": "Technologie"
+   "sector": "Kommunikation"
   },
   {
    "ticker": "EBS.VI",
@@ -1065,7 +1418,7 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "940.F",
+   "ticker": "EAPI.PA",
    "name": "Euroapi",
    "region": "EU",
    "sector": "Sonstige"
@@ -1131,13 +1484,19 @@
    "sector": "Sonstige"
   },
   {
+   "ticker": "FLU.VI",
+   "name": "Flughafen Wien",
+   "region": "EU",
+   "sector": "Industrie"
+  },
+  {
    "ticker": "FDR.MC",
    "name": "Fluidra",
    "region": "EU",
    "sector": "Sonstige"
   },
   {
-   "ticker": "FLTR.L",
+   "ticker": "PPB.F",
    "name": "Flutter Entertainment PLC",
    "region": "EU",
    "sector": "Konsum"
@@ -1179,7 +1538,7 @@
    "sector": "Gesundheit"
   },
   {
-   "ticker": "FRE.DE",
+   "ticker": "1FRE.MI",
    "name": "Fresenius SE",
    "region": "EU",
    "sector": "Gesundheit"
@@ -1203,7 +1562,7 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "G1A.DE",
+   "ticker": "G1A.VI",
    "name": "GEA Group",
    "region": "EU",
    "sector": "Industrie"
@@ -1281,7 +1640,7 @@
    "sector": "Gesundheit"
   },
   {
-   "ticker": "HMSB.F",
+   "ticker": "HMSA.F",
    "name": "H&M",
    "region": "EU",
    "sector": "Konsum"
@@ -1299,13 +1658,13 @@
    "sector": "Gesundheit"
   },
   {
-   "ticker": "HLMA.L",
+   "ticker": "H11.F",
    "name": "Halma plc",
    "region": "EU",
    "sector": "Industrie"
   },
   {
-   "ticker": "HAB2.VI",
+   "ticker": "HABA.DE",
    "name": "Hamborner",
    "region": "EU",
    "sector": "Immobilien"
@@ -1335,7 +1694,7 @@
    "sector": "Rohstoffe"
   },
   {
-   "ticker": "HDD.DE",
+   "ticker": "HDD.F",
    "name": "Heidelberger Druckmaschinen",
    "region": "EU",
    "sector": "Industrie"
@@ -1347,7 +1706,7 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "HLE.DE",
+   "ticker": "MOH.AT",
    "name": "Hella",
    "region": "EU",
    "sector": "Auto"
@@ -1527,19 +1886,13 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "ITRK.L",
-   "name": "Intertek",
-   "region": "EU",
-   "sector": "Industrie"
-  },
-  {
    "ticker": "ISP.MI",
    "name": "Intesa Sanpaolo",
    "region": "EU",
    "sector": "Finanzen"
   },
   {
-   "ticker": "INVE-B.ST",
+   "ticker": "INVE-A.ST",
    "name": "Investor AB",
    "region": "EU",
    "sector": "Finanzen"
@@ -1587,13 +1940,13 @@
    "sector": "Industrie"
   },
   {
-   "ticker": "SDF.DE",
+   "ticker": "SDF.F",
    "name": "K+S",
    "region": "EU",
    "sector": "Chemie"
   },
   {
-   "ticker": "KBC.BR",
+   "ticker": "KDB.F",
    "name": "KBC Bank",
    "region": "EU",
    "sector": "Finanzen"
@@ -1611,7 +1964,7 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "KEK.F",
+   "ticker": "KESKOB.HE",
    "name": "Kesko",
    "region": "EU",
    "sector": "Konsum"
@@ -1623,7 +1976,7 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "KINV-B.ST",
+   "ticker": "KINV-A.ST",
    "name": "Kinnevik AB",
    "region": "EU",
    "sector": "Finanzen"
@@ -1633,12 +1986,6 @@
    "name": "KION Group",
    "region": "EU",
    "sector": "Industrie"
-  },
-  {
-   "ticker": "KCO.DE",
-   "name": "Klöckner & Co",
-   "region": "EU",
-   "sector": "Rohstoffe"
   },
   {
    "ticker": "KBX.DE",
@@ -1695,7 +2042,7 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "LXS.DE",
+   "ticker": "LXS.F",
    "name": "Lanxess",
    "region": "EU",
    "sector": "Chemie"
@@ -1719,7 +2066,7 @@
    "sector": "Industrie"
   },
   {
-   "ticker": "LIN.VI",
+   "ticker": "LIN.DE",
    "name": "Linde plc",
    "region": "EU",
    "sector": "Chemie"
@@ -1777,6 +2124,12 @@
    "name": "Mapfre",
    "region": "EU",
    "sector": "Finanzen"
+  },
+  {
+   "ticker": "MMK.VI",
+   "name": "Mayr-Melnhof Karton",
+   "region": "EU",
+   "sector": "Industrie"
   },
   {
    "ticker": "MELE.BR",
@@ -2025,6 +2378,12 @@
    "sector": "Sonstige"
   },
   {
+   "ticker": "PAL.VI",
+   "name": "Palfinger",
+   "region": "EU",
+   "sector": "Industrie"
+  },
+  {
    "ticker": "PGHN.SW",
    "name": "Partners Group",
    "region": "EU",
@@ -2055,7 +2414,7 @@
    "sector": "Konsum"
   },
   {
-   "ticker": "PFV.DE",
+   "ticker": "PFV.VI",
    "name": "PFEIFFER VACUUM TECHNOLOGY AG",
    "region": "EU",
    "sector": "Industrie"
@@ -2115,13 +2474,13 @@
    "sector": "Industrie"
   },
   {
-   "ticker": "PUB.PA",
+   "ticker": "PU4.F",
    "name": "Publicis",
    "region": "EU",
    "sector": "Medien"
   },
   {
-   "ticker": "PUM.DE",
+   "ticker": "PUM.F",
    "name": "Puma (brand)",
    "region": "EU",
    "sector": "Konsum"
@@ -2133,7 +2492,7 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "QIA.F",
+   "ticker": "QIA.DE",
    "name": "Qiagen",
    "region": "EU",
    "sector": "Technologie"
@@ -2218,7 +2577,7 @@
   },
   {
    "ticker": "RO.SW",
-   "name": "Roche Holding AG",
+   "name": "Roche (Inhaber)",
    "region": "EU",
    "sector": "Gesundheit"
   },
@@ -2385,7 +2744,7 @@
    "sector": "Versorger"
   },
   {
-   "ticker": "SGL.DE",
+   "ticker": "SGL.F",
    "name": "SGL CARBON SE",
    "region": "EU",
    "sector": "Rohstoffe"
@@ -2445,19 +2804,19 @@
    "sector": "Finanzen"
   },
   {
-   "ticker": "SKNB.F",
+   "ticker": "SKA-B.ST",
    "name": "Skanska",
    "region": "EU",
    "sector": "Industrie"
   },
   {
-   "ticker": "SKF-A.ST",
+   "ticker": "SKF-B.ST",
    "name": "SKF",
    "region": "EU",
    "sector": "Sonstige"
   },
   {
-   "ticker": "S92.DE",
+   "ticker": "1S.MI",
    "name": "SMA Solar Technology",
    "region": "EU",
    "sector": "Technologie"
@@ -2479,6 +2838,12 @@
    "name": "Sofina",
    "region": "EU",
    "sector": "Finanzen"
+  },
+  {
+   "ticker": "1GBS.DE",
+   "name": "Software AG",
+   "region": "EU",
+   "sector": "Technologie"
   },
   {
    "ticker": "SOI.PA",
@@ -2529,7 +2894,7 @@
    "sector": "Finanzen"
   },
   {
-   "ticker": "SGM.F",
+   "ticker": "STM.DE",
    "name": "STABILUS SE",
    "region": "EU",
    "sector": "Technologie"
@@ -2541,7 +2906,7 @@
    "sector": "Finanzen"
   },
   {
-   "ticker": "1BF.F",
+   "ticker": "SDLF.L",
    "name": "Standard Life plc",
    "region": "EU",
    "sector": "Finanzen"
@@ -2575,6 +2940,12 @@
    "name": "Südzucker",
    "region": "EU",
    "sector": "Konsum"
+  },
+  {
+   "ticker": "SHB-B.ST",
+   "name": "Svenska Handelsbanken AB",
+   "region": "EU",
+   "sector": "Finanzen"
   },
   {
    "ticker": "SWED-A.ST",
@@ -2751,12 +3122,6 @@
    "sector": "Immobilien"
   },
   {
-   "ticker": "UCG.MI",
-   "name": "UniCredit",
-   "region": "EU",
-   "sector": "Finanzen"
-  },
-  {
    "ticker": "ULVR.L",
    "name": "Unilever",
    "region": "EU",
@@ -2781,7 +3146,7 @@
    "sector": "Versorger"
   },
   {
-   "ticker": "RPL.F",
+   "ticker": "UPM.HE",
    "name": "UPM",
    "region": "EU",
    "sector": "Sonstige"
@@ -2829,12 +3194,6 @@
    "sector": "Sonstige"
   },
   {
-   "ticker": "VER.VI",
-   "name": "Verbund",
-   "region": "EU",
-   "sector": "Versorger"
-  },
-  {
    "ticker": "VGP.BR",
    "name": "VGP NV",
    "region": "EU",
@@ -2871,6 +3230,12 @@
    "sector": "Kommunikation"
   },
   {
+   "ticker": "VOE.VI",
+   "name": "voestalpine",
+   "region": "EU",
+   "sector": "Industrie"
+  },
+  {
    "ticker": "VOW3.DE",
    "name": "Volkswagen Group",
    "region": "EU",
@@ -2889,7 +3254,7 @@
    "sector": "Immobilien"
   },
   {
-   "ticker": "WCH.DE",
+   "ticker": "WCH.VI",
    "name": "Wacker Chemie",
    "region": "EU",
    "sector": "Chemie"
@@ -2917,6 +3282,12 @@
    "name": "Whitbread",
    "region": "EU",
    "sector": "Konsum"
+  },
+  {
+   "ticker": "WIE.VI",
+   "name": "Wienerberger",
+   "region": "EU",
+   "sector": "Industrie"
   },
   {
    "ticker": "WKL.AS",
@@ -2967,6 +3338,12 @@
    "sector": "Industrie"
   },
   {
+   "ticker": "6954.T",
+   "name": "Fanuc",
+   "region": "JP",
+   "sector": "Technologie"
+  },
+  {
    "ticker": "9983.T",
    "name": "Fast Retailing",
    "region": "JP",
@@ -2977,6 +3354,12 @@
    "name": "Hitachi",
    "region": "JP",
    "sector": "Industrie"
+  },
+  {
+   "ticker": "7267.T",
+   "name": "Honda Motor",
+   "region": "JP",
+   "sector": "Auto"
   },
   {
    "ticker": "9433.T",
@@ -3033,6 +3416,12 @@
    "sector": "Medien"
   },
   {
+   "ticker": "8604.T",
+   "name": "Nomura Holdings",
+   "region": "JP",
+   "sector": "Finanzen"
+  },
+  {
    "ticker": "6098.T",
    "name": "Recruit Holdings",
    "region": "JP",
@@ -3055,6 +3444,12 @@
    "name": "Sony",
    "region": "JP",
    "sector": "Technologie"
+  },
+  {
+   "ticker": "8316.T",
+   "name": "Sumitomo Mitsui Financial",
+   "region": "JP",
+   "sector": "Finanzen"
   },
   {
    "ticker": "8035.T",
@@ -3306,7 +3701,7 @@
    "ticker": "APP",
    "name": "AppLovin",
    "region": "US",
-   "sector": "Technologie"
+   "sector": "Kommunikation"
   },
   {
    "ticker": "APTV",
@@ -3373,18 +3768,6 @@
    "name": "Automatic Data Processing",
    "region": "US",
    "sector": "Industrie"
-  },
-  {
-   "ticker": "AZO",
-   "name": "AutoZone",
-   "region": "US",
-   "sector": "Konsum"
-  },
-  {
-   "ticker": "AVB",
-   "name": "AvalonBay Communities",
-   "region": "US",
-   "sector": "Immobilien"
   },
   {
    "ticker": "AVY",
@@ -4026,7 +4409,7 @@
    "ticker": "DD",
    "name": "DuPont",
    "region": "US",
-   "sector": "Rohstoffe"
+   "sector": "Industrie"
   },
   {
    "ticker": "ETN",
@@ -4063,12 +4446,6 @@
    "name": "Edwards Lifesciences",
    "region": "US",
    "sector": "Gesundheit"
-  },
-  {
-   "ticker": "EA",
-   "name": "Electronic Arts",
-   "region": "US",
-   "sector": "Kommunikation"
   },
   {
    "ticker": "ELV",
@@ -4115,12 +4492,6 @@
   {
    "ticker": "EQIX",
    "name": "Equinix",
-   "region": "US",
-   "sector": "Immobilien"
-  },
-  {
-   "ticker": "EQR",
-   "name": "Equity Residential",
    "region": "US",
    "sector": "Immobilien"
   },
@@ -4235,6 +4606,12 @@
   {
    "ticker": "FDXF",
    "name": "FedEx Freight",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "FERG",
+   "name": "Ferguson Enterprises",
    "region": "US",
    "sector": "Industrie"
   },
@@ -5026,7 +5403,7 @@
   },
   {
    "ticker": "MSCI",
-   "name": "MSCI Inc.",
+   "name": "MSCI",
    "region": "US",
    "sector": "Finanzen"
   },
@@ -5140,7 +5517,7 @@
   },
   {
    "ticker": "ORLY",
-   "name": "O’Reilly Automotive",
+   "name": "O'Reilly Automotive",
    "region": "US",
    "sector": "Konsum"
   },
@@ -5391,6 +5768,12 @@
    "sector": "Immobilien"
   },
   {
+   "ticker": "RDDT",
+   "name": "Reddit",
+   "region": "US",
+   "sector": "Kommunikation"
+  },
+  {
    "ticker": "REG",
    "name": "Regency Centers",
    "region": "US",
@@ -5416,7 +5799,7 @@
   },
   {
    "ticker": "RMD",
-   "name": "ResMed",
+   "name": "ResMed|",
    "region": "US",
    "sector": "Gesundheit"
   },
@@ -5911,6 +6294,12 @@
    "name": "Vistra Corp.",
    "region": "US",
    "sector": "Versorger"
+  },
+  {
+   "ticker": "VMRK",
+   "name": "Vivmark Residential",
+   "region": "US",
+   "sector": "Immobilien"
   },
   {
    "ticker": "VMC",

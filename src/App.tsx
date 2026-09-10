@@ -18,7 +18,9 @@ type SortKey =
   | 'perf6m'
   | 'perf12m'
   | 'diff1d'
-  | 'consistency'
+  | 'consistency3m'
+  | 'consistency6m'
+  | 'consistency12m'
   | 'combined'
   | `o:${string}`
 type RankMode = 'perf' | 'combined'
@@ -79,6 +81,60 @@ function dailyDiff(history: [string, number][]): { abs: number; pct: number } | 
   if (last === prev) return null
   return { abs: last - prev, pct: (last / prev - 1) * 100 }
 }
+
+// Land direkt aus dem Yahoo-Börsenkürzel ableiten (kein eigenes Datenfeld nötig).
+// Deckt nur Suffixe ab, die im Universum tatsächlich vorkommen (s. curated.mjs/build-universe.mjs).
+const COUNTRY_BY_SUFFIX: Record<string, string> = {
+  '.DE': 'Deutschland',
+  '.PA': 'Frankreich',
+  '.L': 'Großbritannien',
+  '.AS': 'Niederlande',
+  '.MC': 'Spanien',
+  '.MI': 'Italien',
+  '.BR': 'Belgien',
+  '.HE': 'Finnland',
+  '.ST': 'Schweden',
+  '.SW': 'Schweiz',
+  '.CO': 'Dänemark',
+  '.OL': 'Norwegen',
+  '.VI': 'Österreich',
+  '.LS': 'Portugal',
+  '.T': 'Japan',
+  '.KS': 'Südkorea',
+  '.TW': 'Taiwan',
+  '.HK': 'Hongkong/China',
+  '.NS': 'Indien',
+  '.SA': 'Brasilien',
+  '.WA': 'Polen',
+  '.AT': 'Griechenland',
+  '.BK': 'Thailand',
+  '.IS': 'Türkei',
+}
+
+function countryOf(ticker: string): string {
+  const m = ticker.match(/\.[A-Z]+$/)
+  return (m && COUNTRY_BY_SUFFIX[m[0]]) || 'USA'
+}
+
+// Kurzkürzel fürs Tabellen-Layout (Text statt Flaggen-Emoji, da Emoji-Flaggen z.B. auf
+// Windows oft nur als Buchstaben-Code statt Grafik dargestellt werden).
+const COUNTRY_CODE_BY_SUFFIX: Record<string, string> = {
+  '.DE': 'DE', '.PA': 'FR', '.L': 'GB', '.AS': 'NL', '.MC': 'ES', '.MI': 'IT',
+  '.BR': 'BE', '.HE': 'FI', '.ST': 'SE', '.SW': 'CH', '.CO': 'DK', '.OL': 'NO',
+  '.VI': 'AT', '.LS': 'PT', '.T': 'JP', '.KS': 'KR', '.TW': 'TW', '.HK': 'HK',
+  '.NS': 'IN', '.SA': 'BR', '.WA': 'PL', '.AT': 'GR', '.BK': 'TH', '.IS': 'TR',
+}
+
+function countryCodeOf(ticker: string): string {
+  const m = ticker.match(/\.[A-Z]+$/)
+  return (m && COUNTRY_CODE_BY_SUFFIX[m[0]]) || 'US'
+}
+
+// Länder mit strukturell hoher Inlandsinflation: ein Teil der Landeswährungs-Kursgewinne
+// gleicht dort nur Kaufkraftverlust aus, statt echte fundamentale Wertsteigerung zu sein.
+// In EUR umgerechnet (wie hier überall) bleibt die Rendite für dich real – der Hinweis
+// beugt nur Fehlinterpretation der auffällig hohen Prozentzahlen vor.
+const HIGH_INFLATION_COUNTRY_CODES = new Set(['TR'])
 
 interface RefreshStatus {
   running: boolean
@@ -149,10 +205,12 @@ export default function App() {
   const [search, setSearch] = useState('')
   const [minCapBn, setMinCapBn] = useState(2)
   const [sector, setSector] = useState('ALL')
+  const [country, setCountry] = useState('ALL')
   const [minPerf, setMinPerf] = useState('')
   const [maxPE, setMaxPE] = useState('')
   const [minDiv, setMinDiv] = useState('')
   const [above200, setAbove200] = useState(false)
+  const [showWorldIndices, setShowWorldIndices] = useState(false)
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/prices.json`)
@@ -233,11 +291,23 @@ export default function App() {
 
   const watchedTickers = useMemo(() => new Set(watchlist.map((e) => e.ticker)), [watchlist])
   const benchmarks: Benchmark[] = useMemo(() => data?.benchmarks ?? [], [data])
+  // Welt-Indizes (MSCI World/EM, S&P 500) standardmäßig ausgeblendet – Länder-Indizes
+  // (ATX, KOSPI, ...) bleiben immer sichtbar, siehe Th-Spalten unten.
+  const tableBenchmarks = useMemo(
+    () => benchmarks.filter((b) => b.group === 'country' || showWorldIndices),
+    [benchmarks, showWorldIndices]
+  )
   const months = PERIOD_MONTHS[period]
 
   const sectors = useMemo(() => {
     const set = new Set<string>()
     for (const s of data?.stocks ?? []) set.add(s.sector)
+    return [...set].sort((a, b) => a.localeCompare(b, 'de'))
+  }, [data])
+
+  const countries = useMemo(() => {
+    const set = new Set<string>()
+    for (const s of data?.stocks ?? []) set.add(countryOf(s.ticker))
     return [...set].sort((a, b) => a.localeCompare(b, 'de'))
   }, [data])
 
@@ -284,20 +354,30 @@ export default function App() {
       if (region !== 'ALL' && s.region !== region) return false
       if (s.marketCapEUR != null && s.marketCapEUR < minCapBn * 1e9) return false
       if (sector !== 'ALL' && s.sector !== sector) return false
+      if (country !== 'ALL' && countryOf(s.ticker) !== country) return false
       if (minPerfNum != null && (s[period] == null || (s[period] as number) < minPerfNum)) return false
       if (maxPENum != null && (s.peTrailing == null || s.peTrailing > maxPENum)) return false
       if (minDivNum != null && (s.divYieldPct == null || s.divYieldPct < minDivNum)) return false
       if (above200 && !(s.pctVs200d != null && s.pctVs200d > 0)) return false
       return true
     })
-  }, [data, view, watchedTickers, region, search, minCapBn, sector, minPerf, maxPE, minDiv, above200, period])
+  }, [data, view, watchedTickers, region, search, minCapBn, sector, country, minPerf, maxPE, minDiv, above200, period])
 
-  // Stufe 2: Konsistenz-Score (R², pos. Wochen, Max Drawdown) + kombinierter
-  // "Performance × Konsistenz"-Score als Perzentil-Produkt – relativ zur gefilterten
-  // Menge, nicht zum ganzen Universum, damit "Top" innerhalb deiner Auswahl gilt.
-  const { consistencyByTicker, combinedByTicker } = useMemo(() => {
-    const consistencyByTicker = new Map<string, Consistency>()
-    for (const s of filteredStocks) consistencyByTicker.set(s.ticker, computeConsistency(s.history, months))
+  // Stufe 2: Konsistenz-Score (R², pos. Wochen, Max Drawdown) für alle drei Zeiträume
+  // gleichzeitig (3M/6M/1J als eigene Spalten) + kombinierter "Performance × Konsistenz"-
+  // Score als Perzentil-Produkt – relativ zur gefilterten Menge, nicht zum ganzen
+  // Universum, damit "Top" innerhalb deiner Auswahl gilt.
+  const consistencyByPeriod = useMemo(() => {
+    const build = (m: number) => {
+      const map = new Map<string, Consistency>()
+      for (const s of filteredStocks) map.set(s.ticker, computeConsistency(s.history, m))
+      return map
+    }
+    return { perf3m: build(3), perf6m: build(6), perf12m: build(12) } as Record<PerfKey, Map<string, Consistency>>
+  }, [filteredStocks])
+
+  const combinedByTicker = useMemo(() => {
+    const consistencyByTicker = consistencyByPeriod[period]
     const perfValues = filteredStocks.map((s) => s[period])
     const scoreValues = filteredStocks.map((s) => consistencyByTicker.get(s.ticker)?.score ?? null)
     const combinedByTicker = new Map<string, number | null>()
@@ -306,15 +386,19 @@ export default function App() {
       const scoreP = percentileRank(consistencyByTicker.get(s.ticker)?.score ?? null, scoreValues)
       combinedByTicker.set(s.ticker, perfP * scoreP * 100)
     }
-    return { consistencyByTicker, combinedByTicker }
-  }, [filteredStocks, period, months])
+    return combinedByTicker
+  }, [filteredStocks, period, consistencyByPeriod])
 
   function sortValue(stock: Stock, key: SortKey): string | number | null {
     if (key.startsWith('o:')) return outperf(stock, key.slice(2))
     if (key === 'diff1d') return dailyDiff(stock.history)?.pct ?? null
-    if (key === 'consistency') return consistencyByTicker.get(stock.ticker)?.score ?? null
+    if (key === 'consistency3m') return consistencyByPeriod.perf3m.get(stock.ticker)?.score ?? null
+    if (key === 'consistency6m') return consistencyByPeriod.perf6m.get(stock.ticker)?.score ?? null
+    if (key === 'consistency12m') return consistencyByPeriod.perf12m.get(stock.ticker)?.score ?? null
     if (key === 'combined') return combinedByTicker.get(stock.ticker) ?? null
-    return stock[key as Exclude<SortKey, `o:${string}` | 'diff1d' | 'consistency' | 'combined'>]
+    return stock[
+      key as Exclude<SortKey, `o:${string}` | 'diff1d' | 'consistency3m' | 'consistency6m' | 'consistency12m' | 'combined'>
+    ]
   }
 
   // Stufe 3: sortieren
@@ -329,12 +413,20 @@ export default function App() {
       return dir * (na - nb)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredStocks, consistencyByTicker, combinedByTicker, effectiveSortKey, sortAsc, benchPerf])
+  }, [filteredStocks, consistencyByPeriod, combinedByTicker, effectiveSortKey, sortAsc, benchPerf])
 
   // "Neu in den Top-Performern": nur in der unveränderten Standardansicht sinnvoll
   // (sonst würde ein Filterwechsel fälschlich als Marktbewegung erscheinen).
   const isDefaultFilters =
-    region === 'ALL' && sector === 'ALL' && minCapBn === 2 && !minPerf && !maxPE && !minDiv && !above200 && !search
+    region === 'ALL' &&
+    sector === 'ALL' &&
+    country === 'ALL' &&
+    minCapBn === 2 &&
+    !minPerf &&
+    !maxPE &&
+    !minDiv &&
+    !above200 &&
+    !search
   // data != null verhindert, dass der Effekt vor dem ersten Laden mit einer leeren
   // Top-20-Liste feuert und dadurch den echten Vergleichs-Snapshot überschreibt.
   const showNewBadge = view === 'top' && sortKey === null && isDefaultFilters && data != null
@@ -591,6 +683,21 @@ export default function App() {
                 </select>
               </label>
               <label className="flex items-center gap-1.5">
+                Land
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100"
+                >
+                  <option value="ALL">Alle</option>
+                  {countries.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-1.5">
                 Marktkap ≥
                 <input
                   type="number"
@@ -637,10 +744,19 @@ export default function App() {
                 <input type="checkbox" checked={above200} onChange={(e) => setAbove200(e.target.checked)} className="accent-emerald-500" />
                 über 200-Tage-Linie
               </label>
-              {(sector !== 'ALL' || minPerf || maxPE || minDiv || above200 || minCapBn !== 2 || search) && (
+              <label className="flex items-center gap-1.5 cursor-pointer" title="MSCI World, MSCI EM, S&P 500 als zusätzliche Vergleichsspalten einblenden">
+                <input
+                  type="checkbox"
+                  checked={showWorldIndices}
+                  onChange={(e) => setShowWorldIndices(e.target.checked)}
+                  className="accent-emerald-500"
+                />
+                Welt-Indizes anzeigen
+              </label>
+              {(sector !== 'ALL' || country !== 'ALL' || minPerf || maxPE || minDiv || above200 || minCapBn !== 2 || search || showWorldIndices) && (
                 <button
                   onClick={() => {
-                    setSector('ALL'); setMinPerf(''); setMaxPE(''); setMinDiv(''); setAbove200(false); setMinCapBn(2); setSearch('')
+                    setSector('ALL'); setCountry('ALL'); setMinPerf(''); setMaxPE(''); setMinDiv(''); setAbove200(false); setMinCapBn(2); setSearch(''); setShowWorldIndices(false)
                   }}
                   className="text-zinc-500 hover:text-zinc-300 underline"
                 >
@@ -676,16 +792,10 @@ export default function App() {
                   <Th label="3M" k="perf3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} />
                   <Th label="6M" k="perf6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} />
                   <Th label="1J" k="perf12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} />
-                  <Th
-                    label={`Konsistenz (${period === 'perf3m' ? '3M' : period === 'perf6m' ? '6M' : '1J'})`}
-                    k="consistency"
-                    sortKey={effectiveSortKey}
-                    asc={sortAsc}
-                    onSort={toggleSort}
-                    right
-                    emphasize={rankMode === 'combined'}
-                  />
-                  {benchmarks.map((b) => (
+                  <Th label="K 3M" k="consistency3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} title={consistencyTooltip('3 Monate')} />
+                  <Th label="K 6M" k="consistency6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} title={consistencyTooltip('6 Monate')} />
+                  <Th label="K 1J" k="consistency12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} title={consistencyTooltip('1 Jahr')} />
+                  {tableBenchmarks.map((b) => (
                     <Th
                       key={b.ticker}
                       label={BENCH_SHORT[b.ticker] ?? b.name}
@@ -714,9 +824,11 @@ export default function App() {
                     onToggleWatch={toggleWatch}
                     entry={view === 'watch' ? watchlist.find((e) => e.ticker === s.ticker) : undefined}
                     onNote={setNote}
-                    benchmarks={benchmarks}
+                    benchmarks={tableBenchmarks}
                     outperf={outperf}
-                    consistency={consistencyByTicker.get(s.ticker) ?? null}
+                    consistency3m={consistencyByPeriod.perf3m.get(s.ticker) ?? null}
+                    consistency6m={consistencyByPeriod.perf6m.get(s.ticker) ?? null}
+                    consistency12m={consistencyByPeriod.perf12m.get(s.ticker) ?? null}
                     isNew={newcomers.has(s.ticker)}
                   />
                 ))}
@@ -755,6 +867,7 @@ function Th({
   right = false,
   emphasize = false,
   sticky = false,
+  title,
 }: {
   label: string
   k: SortKey
@@ -764,6 +877,7 @@ function Th({
   right?: boolean
   emphasize?: boolean
   sticky?: boolean
+  title?: string
 }) {
   const active = sortKey === k
   return (
@@ -772,10 +886,21 @@ function Th({
         emphasize ? 'text-zinc-100' : ''
       } ${sticky ? 'sticky left-8 z-20 bg-zinc-900' : ''}`}
       onClick={() => onSort(k)}
+      title={title}
     >
       {label}
       {active && <span className="ml-1 text-zinc-500">{asc ? '↑' : '↓'}</span>}
     </th>
+  )
+}
+
+// Ausführliche Erklärung + Formel für den Tooltip der Konsistenz-Spalten
+function consistencyTooltip(periodLabel: string): string {
+  return (
+    `Konsistenz (${periodLabel}): Durchschnitt aus bis zu drei Komponenten (je 0–100 Punkte): ` +
+    `Trendgüte R² der linearen Regression über den Kursverlauf · Anteil positiver 5-Handelstage-Fenster · ` +
+    `Drawdown-Bonus (0 % Max-Drawdown = 100 Punkte, −30 % oder schlechter = 0 Punkte). ` +
+    `Bevorzugt stetige Trends gegenüber Aktien mit nur einem einzelnen Kurssprung.`
   )
 }
 
@@ -797,7 +922,9 @@ function Row({
   onNote,
   benchmarks,
   outperf,
-  consistency,
+  consistency3m,
+  consistency6m,
+  consistency12m,
   isNew,
 }: {
   stock: Stock
@@ -810,7 +937,9 @@ function Row({
   onNote: (ticker: string, note: string) => void
   benchmarks: Benchmark[]
   outperf: (stock: Stock, benchTicker: string) => number | null
-  consistency: Consistency | null
+  consistency3m: Consistency | null
+  consistency6m: Consistency | null
+  consistency12m: Consistency | null
   isNew: boolean
 }) {
   const diff = dailyDiff(stock.history)
@@ -830,7 +959,7 @@ function Row({
         </button>
       </td>
       <td className="sticky left-8 z-10 max-w-[150px] border-r border-zinc-800/70 bg-zinc-950 px-2 py-2 group-hover:bg-zinc-900">
-        <div className="truncate font-medium text-zinc-100">
+        <div className="truncate font-medium text-zinc-100" title={stock.name}>
           <span className="mr-1 font-normal text-zinc-600">{rank}.</span>
           {stock.name}
           {isNew && (
@@ -841,6 +970,17 @@ function Row({
         </div>
         <div className="truncate text-xs text-zinc-500">
           {stock.ticker}
+          <span className="ml-1 text-zinc-600" title={`Heimatbörse: ${countryOf(stock.ticker)}`}>
+            · {countryCodeOf(stock.ticker)}
+          </span>
+          {HIGH_INFLATION_COUNTRY_CODES.has(countryCodeOf(stock.ticker)) && (
+            <span
+              className="ml-1 text-amber-500"
+              title={`Hohe Inlandsinflation in ${countryOf(stock.ticker)}: Ein Teil der Kursgewinne in Landeswährung gleicht nur Kaufkraftverlust aus, statt echte fundamentale Wertsteigerung zu sein. In EUR (wie hier überall) bleibt die Rendite für dich als Investor aber real.`}
+            >
+              ⚠
+            </span>
+          )}
           {entry && (
             <span className="ml-2 text-zinc-600">
               seit {new Date(entry.addedAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })}
@@ -876,20 +1016,23 @@ function Row({
       <td className={`px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf12m)}`}>
         {formatPerf(stock.perf12m)}
       </td>
-      <td
-        className="px-2 py-2 text-right tabular-nums"
-        title={
-          consistency
-            ? `R² ${consistency.r2?.toFixed(2) ?? '–'} · Positive Wochen ${consistency.positiveWeeksPct?.toFixed(0) ?? '–'}% · Max Drawdown ${consistency.maxDrawdownPct?.toFixed(1) ?? '–'}%`
-            : undefined
-        }
-      >
-        {consistency?.score != null ? (
-          <span className={`font-medium ${consistencyClass(consistency.score)}`}>{Math.round(consistency.score)}</span>
-        ) : (
-          <span className="text-zinc-600">–</span>
-        )}
-      </td>
+      {[consistency3m, consistency6m, consistency12m].map((c, i) => (
+        <td
+          key={i}
+          className="px-2 py-2 text-right tabular-nums"
+          title={
+            c
+              ? `R² ${c.r2?.toFixed(2) ?? '–'} · Positive Wochen ${c.positiveWeeksPct?.toFixed(0) ?? '–'}% · Max Drawdown ${c.maxDrawdownPct?.toFixed(1) ?? '–'}%`
+              : undefined
+          }
+        >
+          {c?.score != null ? (
+            <span className={`font-medium ${consistencyClass(c.score)}`}>{Math.round(c.score)}</span>
+          ) : (
+            <span className="text-zinc-600">–</span>
+          )}
+        </td>
+      ))}
       {benchmarks.map((b) => {
         const o = outperf(stock, b.ticker)
         return (

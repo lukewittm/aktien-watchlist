@@ -22,13 +22,19 @@ const CONCURRENCY = 6
 const RETRIES = 3
 
 // Währungen, für die wir historische EUR-Wechselkurse brauchen (EUR<CCY>=X: CCY pro 1 EUR)
-const FX_CURRENCIES = ['USD', 'GBP', 'CHF', 'DKK', 'SEK', 'NOK', 'JPY', 'KRW', 'TWD', 'HKD', 'INR', 'BRL']
+const FX_CURRENCIES = ['USD', 'GBP', 'CHF', 'DKK', 'SEK', 'NOK', 'JPY', 'KRW', 'TWD', 'HKD', 'INR', 'BRL', 'PLN', 'THB', 'TRY']
 
-const BENCHMARKS = [
+// Welt-Indizes: standardmäßig ausgeblendet, nur über "Erweiterte Filter" zuschaltbar
+// (Produktentscheidung: zu viele Nutzer verglichen einzelne Aktien fälschlich direkt
+// mit dem Weltindex). Aktuell die einzige Benchmark-Gruppe – 'group' bleibt trotzdem
+// gepflegt, falls künftig weitere (nicht-Welt-)Benchmarks dazukommen.
+const WORLD_BENCHMARKS = [
   { ticker: 'IWDA.L', name: 'MSCI World' },
   { ticker: 'EIMI.L', name: 'MSCI EM' },
   { ticker: '^GSPC', name: 'S&P 500' },
 ]
+
+const BENCHMARKS = [...WORLD_BENCHMARKS]
 
 function periodStart() {
   const d = new Date()
@@ -212,6 +218,7 @@ const stocks = await mapLimit(universe, CONCURRENCY, async (stock) => {
 })
 
 console.log('Hole Benchmarks (EUR) ...')
+const worldTickers = new Set(WORLD_BENCHMARKS.map((b) => b.ticker))
 const benchQuotes = await fetchQuotes(BENCHMARKS.map((b) => b.ticker))
 const benchmarks = []
 for (const b of BENCHMARKS) {
@@ -219,7 +226,14 @@ for (const b of BENCHMARKS) {
   if (!raw) continue
   const ccy = benchQuotes[b.ticker]?.currency ?? 'USD'
   const eur = toEUR(raw, ccy === 'GBp' ? 'GBP' : ccy, fxHist) ?? raw
-  benchmarks.push({ ...b, perf3m: performance(eur, 3), perf6m: performance(eur, 6), perf12m: performance(eur, 12), history: eur })
+  benchmarks.push({
+    ...b,
+    group: worldTickers.has(b.ticker) ? 'world' : 'country',
+    perf3m: performance(eur, 3),
+    perf6m: performance(eur, 6),
+    perf12m: performance(eur, 12),
+    history: eur,
+  })
 }
 
 const failed = stocks.filter((s) => s.failed)

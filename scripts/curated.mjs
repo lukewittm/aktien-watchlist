@@ -9,9 +9,10 @@
 // Notierungswährung aus dem Yahoo-Suffix ableiten (für die Primärlisting-Auswahl)
 const CCY_BY_SUFFIX = {
   '.DE': 'EUR', '.PA': 'EUR', '.AS': 'EUR', '.MI': 'EUR', '.MC': 'EUR', '.BR': 'EUR',
-  '.HE': 'EUR', '.VI': 'EUR', '.LS': 'EUR', '.IR': 'EUR',
+  '.HE': 'EUR', '.VI': 'EUR', '.LS': 'EUR', '.IR': 'EUR', '.AT': 'EUR',
   '.L': 'GBP', '.SW': 'CHF', '.ST': 'SEK', '.CO': 'DKK', '.OL': 'NOK',
   '.T': 'JPY', '.KS': 'KRW', '.TW': 'TWD', '.HK': 'HKD', '.NS': 'INR', '.SA': 'BRL',
+  '.WA': 'PLN', '.BK': 'THB', '.IS': 'TRY',
 }
 function ccy(ticker) {
   const m = ticker.match(/\.[A-Z]+$/)
@@ -116,10 +117,19 @@ const EU = [
   mk('DNB.OL', 'DNB Bank', 'EU', 'Finanzen'),
   mk('NHY.OL', 'Norsk Hydro', 'EU', 'Rohstoffe'),
   mk('TEL.OL', 'Telenor', 'EU', 'Kommunikation'),
-  // Österreich
+  // Österreich (ATX)
   mk('EBS.VI', 'Erste Group', 'EU', 'Finanzen'),
   mk('OMV.VI', 'OMV', 'EU', 'Energie'),
   mk('VER.VI', 'Verbund', 'EU', 'Versorger'),
+  mk('VOE.VI', 'voestalpine', 'EU', 'Industrie'),
+  mk('ANDR.VI', 'Andritz', 'EU', 'Industrie'),
+  mk('WIE.VI', 'Wienerberger', 'EU', 'Industrie'),
+  mk('MMK.VI', 'Mayr-Melnhof Karton', 'EU', 'Industrie'),
+  mk('PAL.VI', 'Palfinger', 'EU', 'Industrie'),
+  mk('DOC.VI', 'DO & CO', 'EU', 'Konsum'),
+  mk('FLU.VI', 'Flughafen Wien', 'EU', 'Industrie'),
+  // RBI.VI (Raiffeisen Bank International) bewusst weggelassen: Yahoo liefert für diesen
+  // Ticker aktuell kein marketCap-Feld, der Kandidat fällt dadurch im Builder-Score raus.
   // Schweden – Werte, die durch die pytickersymbols-Listen fielen
   mk('VOLV-B.ST', 'Volvo', 'EU', 'Industrie'),
   mk('HM-B.ST', 'H&M Hennes & Mauritz', 'EU', 'Konsum'),
@@ -148,22 +158,87 @@ const JP = [
   mk('6981.T', 'Murata', 'JP', 'Technologie'),
   mk('9433.T', 'KDDI', 'JP', 'Kommunikation'),
   mk('4519.T', 'Chugai Pharma', 'JP', 'Gesundheit'),
+  mk('7267.T', 'Honda Motor', 'JP', 'Auto'),
+  mk('8316.T', 'Sumitomo Mitsui Financial', 'JP', 'Finanzen'),
+  mk('8604.T', 'Nomura Holdings', 'JP', 'Finanzen'),
+  mk('6954.T', 'Fanuc', 'JP', 'Technologie'),
 ]
 
-// MSCI-EM-Kernländer, aber NUR in Deutschland handelbare Werte (geprüfter dt. Ticker).
-// Exotische (Korea/Taiwan/Indien-Lokaltitel ohne liquide dt. Notiz) bewusst weggelassen:
-// Hyundai, LG Chem, NAVER, Hon Hai, MediaTek, Bharti Airtel, TCS, China Mobile, WEG, Delta(TW).
+// MSCI-EM-Kernländer. Ursprünglich nur in Deutschland handelbare Werte (geprüfter dt.
+// Ticker), inzwischen um weitere lokale Top-Werte aus stark performenden Märkten
+// (Korea, Taiwan, Polen, Griechenland, Thailand, Türkei) ergänzt – ohne dt. Zweitnotiz,
+// da hier die Screening-Abdeckung wichtiger ist als die direkte dt. Handelbarkeit.
 const EM = [
-  // Südkorea (nur Werte mit deutscher Notiz; Hyundai/Kia/LG/NAVER/Kakao ohne dt. Handel)
+  // Südkorea (KOSPI)
   mk('005930.KS', 'Samsung Electronics', 'EM', 'Technologie', 'SSUN.F'),
   mk('000660.KS', 'SK Hynix', 'EM', 'Technologie', 'HY9H.F'),
   mk('006400.KS', 'Samsung SDI', 'EM', 'Technologie', 'XSDG.MU'),
   mk('005490.KS', 'POSCO Holdings', 'EM', 'Rohstoffe', 'PKX.F'),
   mk('105560.KS', 'KB Financial', 'EM', 'Finanzen', 'KBIA.F'),
   mk('055550.KS', 'Shinhan Financial', 'EM', 'Finanzen', 'KSF1.F'),
-  // Taiwan
+  mk('005380.KS', 'Hyundai Motor', 'EM', 'Auto'),
+  mk('035420.KS', 'NAVER', 'EM', 'Technologie'),
+  mk('035720.KS', 'Kakao', 'EM', 'Technologie'),
+  mk('068270.KS', 'Celltrion', 'EM', 'Gesundheit'),
+  mk('373220.KS', 'LG Energy Solution', 'EM', 'Technologie'),
+  mk('000270.KS', 'Kia', 'EM', 'Auto'),
+  mk('051910.KS', 'LG Chem', 'EM', 'Chemie'),
+  mk('012330.KS', 'Hyundai Mobis', 'EM', 'Auto'),
+  mk('207940.KS', 'Samsung Biologics', 'EM', 'Gesundheit'),
+  mk('096770.KS', 'SK Innovation', 'EM', 'Energie'),
+  mk('003670.KS', 'POSCO Future M', 'EM', 'Chemie'),
+  // Taiwan (TAIEX)
   mk('2330.TW', 'TSMC', 'EM', 'Technologie', 'TSFA.F'),
   mk('2412.TW', 'Chunghwa Telecom', 'EM', 'Kommunikation', 'CHWD.F'),
+  mk('2317.TW', 'Hon Hai Precision (Foxconn)', 'EM', 'Technologie'),
+  mk('2454.TW', 'MediaTek', 'EM', 'Technologie'),
+  mk('2308.TW', 'Delta Electronics', 'EM', 'Technologie'),
+  mk('2303.TW', 'United Microelectronics', 'EM', 'Technologie'),
+  mk('2382.TW', 'Quanta Computer', 'EM', 'Technologie'),
+  mk('3008.TW', 'Largan Precision', 'EM', 'Technologie'),
+  mk('2882.TW', 'Cathay Financial Holding', 'EM', 'Finanzen'),
+  mk('2881.TW', 'Fubon Financial Holding', 'EM', 'Finanzen'),
+  // Polen (WIG20)
+  mk('PKN.WA', 'PKN Orlen', 'EM', 'Energie'),
+  mk('PKO.WA', 'PKO Bank Polski', 'EM', 'Finanzen'),
+  mk('KGH.WA', 'KGHM', 'EM', 'Rohstoffe'),
+  mk('PZU.WA', 'PZU', 'EM', 'Finanzen'),
+  mk('DNP.WA', 'Dino Polska', 'EM', 'Konsum'),
+  mk('CDR.WA', 'CD Projekt', 'EM', 'Medien'),
+  mk('SAN.WA', 'Santander Bank Polska', 'EM', 'Finanzen'),
+  mk('ALE.WA', 'Allegro', 'EM', 'Konsum'),
+  mk('LPP.WA', 'LPP', 'EM', 'Konsum'),
+  // Griechenland (Athex)
+  mk('ETE.AT', 'National Bank of Greece', 'EM', 'Finanzen'),
+  mk('TPEIR.AT', 'Piraeus Financial Holdings', 'EM', 'Finanzen'),
+  mk('EUROB.AT', 'Eurobank', 'EM', 'Finanzen'),
+  mk('HTO.AT', 'OTE', 'EM', 'Kommunikation'),
+  mk('ALPHA.AT', 'Alpha Services and Holdings', 'EM', 'Finanzen'),
+  mk('TITC.AT', 'Titan Cement', 'EM', 'Industrie'),
+  mk('ELPE.AT', 'HellenIQ Energy', 'EM', 'Energie'),
+  mk('PPC.AT', 'Public Power Corporation', 'EM', 'Versorger'),
+  // Thailand (SET)
+  mk('PTT.BK', 'PTT', 'EM', 'Energie'),
+  mk('ADVANC.BK', 'Advanced Info Service', 'EM', 'Kommunikation'),
+  mk('CPALL.BK', 'CP All', 'EM', 'Konsum'),
+  mk('SCC.BK', 'Siam Cement', 'EM', 'Industrie'),
+  mk('KBANK.BK', 'Kasikornbank', 'EM', 'Finanzen'),
+  mk('BBL.BK', 'Bangkok Bank', 'EM', 'Finanzen'),
+  mk('AOT.BK', 'Airports of Thailand', 'EM', 'Industrie'),
+  mk('GULF.BK', 'Gulf Development', 'EM', 'Versorger'),
+  mk('CRC.BK', 'Central Retail', 'EM', 'Konsum'),
+  mk('TRUE.BK', 'True Corporation', 'EM', 'Kommunikation'),
+  // Türkei (BIST 100)
+  mk('THYAO.IS', 'Turkish Airlines', 'EM', 'Logistik'),
+  mk('BIMAS.IS', 'BIM Birlesik Magazalar', 'EM', 'Konsum'),
+  mk('KCHOL.IS', 'Koc Holding', 'EM', 'Industrie'),
+  mk('AKBNK.IS', 'Akbank', 'EM', 'Finanzen'),
+  mk('EREGL.IS', 'Eregli Demir ve Celik', 'EM', 'Rohstoffe'),
+  mk('TCELL.IS', 'Turkcell', 'EM', 'Kommunikation'),
+  mk('TUPRS.IS', 'Tupras', 'EM', 'Energie'),
+  mk('SAHOL.IS', 'Sabanci Holding', 'EM', 'Industrie'),
+  mk('SISE.IS', 'Sise Cam', 'EM', 'Chemie'),
+  mk('FROTO.IS', 'Ford Otosan', 'EM', 'Auto'),
   // China / Hongkong
   mk('0700.HK', 'Tencent', 'EM', 'Technologie', 'NNN1.F'),
   mk('9988.HK', 'Alibaba', 'EM', 'Konsum', 'AHL1.F'),
@@ -183,6 +258,11 @@ const EM = [
   mk('PETR4.SA', 'Petrobras', 'EM', 'Energie', 'PJXB.F'),
   mk('ITUB4.SA', 'Itaú Unibanco', 'EM', 'Finanzen', 'BVXB.SG'),
   mk('BBAS3.SA', 'Banco do Brasil', 'EM', 'Finanzen', 'BZLA.MU'),
+  mk('WEGE3.SA', 'WEG', 'EM', 'Industrie'),
+  mk('ABEV3.SA', 'Ambev', 'EM', 'Konsum'),
+  mk('B3SA3.SA', 'B3', 'EM', 'Finanzen'),
+  mk('RENT3.SA', 'Localiza', 'EM', 'Konsum'),
+  mk('SUZB3.SA', 'Suzano', 'EM', 'Rohstoffe'),
 ]
 
 export const CURATED = [...EU, ...JP, ...EM]

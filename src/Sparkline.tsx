@@ -1,4 +1,4 @@
-const WIDTH = 48
+const WIDTH = 96
 const HEIGHT = 64
 
 /** Mini-Kursverlauf für Tabellenzeilen. Erwartet [ISO-Datum, Schlusskurs]-Paare. */

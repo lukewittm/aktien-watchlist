@@ -34,6 +34,10 @@ export interface Stock {
 export interface Benchmark {
   ticker: string
   name: string
+  /** 'world': globale Vergleichsindizes (MSCI World/EM, S&P 500), standardmäßig ausgeblendet
+   *  (siehe "Welt-Indizes anzeigen"-Filter). 'country': für künftige Länder-Indizes reserviert,
+   *  aktuell liefert fetch-prices.mjs nur 'world'. */
+  group: 'world' | 'country'
   perf3m: number | null
   perf6m: number | null
   history: [string, number][]

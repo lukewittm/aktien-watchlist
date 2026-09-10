@@ -29,14 +29,14 @@ Statt einer handgetippten Liste wird das Universum aus **echten Indexbeständen*
 - `scripts/build-universe.mjs` + `scripts/curated.mjs` — Universum-Builder (s.o.).
 - `scripts/fetch-prices.mjs` — Yahoo-Abruf: Batch-Quotes (Marktkap, KGV, Div., 52W, 50/200-Tage-Linie), Tages-Charts pro Ticker, Retry/Backoff, Forward-Fill, FX-Umrechnung nach EUR (inkl. GBp→GBP für LSE); rechnet 3M/6M/1J-Performance.
 - `public/data/prices.json` — generierte Datenbasis (~6 MB, volle Kurshistorie für Charts).
-- `src/App.tsx` — Top-Performer-Tabelle mit Filtern: Region, Sektor, Marktkap, Min-Performance, Max-KGV, Min-Dividende, „über 200-Tage-Linie"; 3M/6M/1J-Umschalter; sortierbare Spalten inkl. Outperformance vs. 3 Benchmarks.
+- `src/App.tsx` — Top-Performer-Tabelle mit Filtern: Region, Land, Sektor, Marktkap, Min-Performance, Max-KGV, Min-Dividende, „über 200-Tage-Linie", „Welt-Indizes anzeigen"; 3M/6M/1J-Umschalter; sortierbare Spalten inkl. Konsistenz (3M/6M/1J gleichzeitig) und Outperformance vs. 3 Welt-Indizes (standardmäßig ausgeblendet, optional zuschaltbar).
 - `src/StockDetail.tsx` — Detail-Modal: großer Chart (Kurs / indexierter Benchmark-Vergleich), Kennzahlen, Watchlist-Toggle.
 
 ## Phasen-Status (aus dem Produktbrief)
 
 - [x] **Phase 0/1** — Projekt-Setup, Universum, Yahoo-Anbindung, Performance-Berechnung, Top-Performer-Tabelle
 - [x] **Phase 2** — Watchlist (Stern-Toggle, Notizen, localStorage bis zum Deployment) + Detail-Chart (1M/3M/6M/1J) + Sparklines
-- [x] **Phase 3** — Benchmark-Vergleich (MSCI World / MSCI EM / S&P 500): Outperformance-Spalten + indexierter Vergleichs-Chart
+- [x] **Phase 3** — Benchmark-Vergleich (MSCI World / MSCI EM / S&P 500): Outperformance-Spalten + indexierter Vergleichs-Chart, standardmäßig ausgeblendet (Filter „Welt-Indizes anzeigen")
 - [x] **Universum-Ausbau** — regelbasiertes ~1000-Ticker-Universum + erweiterte Filter (Sektor, Perf-Schwelle, KGV, Dividende, 200-Tage-Linie), Suche
 - [x] **Phase 4** — Konsistenz-Score (R², positive Wochen, Max Drawdown), kombinierte „Performance × Konsistenz"-Sortierung, „Neu in den Top-Performern"
 - [x] **Deployment** — GitHub Pages via GitHub Actions (s. u.)

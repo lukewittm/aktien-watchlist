@@ -783,6 +783,27 @@ export default function App() {
           <div className="overflow-x-auto rounded-xl ring-1 ring-zinc-800 [overflow-anchor:none]">
             <table className="w-full text-sm">
               <thead>
+                <tr className="bg-zinc-900 text-[10px] uppercase tracking-wide text-zinc-600">
+                  <th className="sticky left-0 z-20 bg-zinc-900 w-8"></th>
+                  <th className="sticky left-8 z-20 bg-zinc-900 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)]"></th>
+                  <th colSpan={3}></th>
+                  <th colSpan={3} className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60">
+                    Performance
+                  </th>
+                  <th
+                    colSpan={3}
+                    className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60 cursor-help"
+                    title={consistencyTooltip()}
+                  >
+                    Konsistenz
+                  </th>
+                  {tableBenchmarks.length > 0 && (
+                    <th colSpan={tableBenchmarks.length} className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60">
+                      Vergleich
+                    </th>
+                  )}
+                  <th colSpan={3 + (view === 'watch' ? 1 : 0)}></th>
+                </tr>
                 <tr className="bg-zinc-900 text-zinc-400 text-left">
                   <th className="sticky left-0 z-20 bg-zinc-900 px-2 py-2.5 w-8"></th>
                   <Th label="Aktie" k="name" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} sticky />
@@ -792,9 +813,9 @@ export default function App() {
                   <Th label="3M" k="perf3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} />
                   <Th label="6M" k="perf6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} />
                   <Th label="1J" k="perf12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} />
-                  <Th label="K 3M" k="consistency3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} title={consistencyTooltip('3 Monate')} />
-                  <Th label="K 6M" k="consistency6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} title={consistencyTooltip('6 Monate')} />
-                  <Th label="K 1J" k="consistency12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} title={consistencyTooltip('1 Jahr')} />
+                  <Th label="3M" k="consistency3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} title={consistencyTooltip('3 Monate')} />
+                  <Th label="6M" k="consistency6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} title={consistencyTooltip('6 Monate')} />
+                  <Th label="1J" k="consistency12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} title={consistencyTooltip('1 Jahr')} />
                   {tableBenchmarks.map((b) => (
                     <Th
                       key={b.ticker}
@@ -884,7 +905,7 @@ function Th({
     <th
       className={`px-2 py-2.5 cursor-pointer select-none hover:text-zinc-200 whitespace-nowrap ${right ? 'text-right' : ''} ${
         emphasize ? 'text-zinc-100' : ''
-      } ${sticky ? 'sticky left-8 z-20 bg-zinc-900' : ''}`}
+      } ${sticky ? 'sticky left-8 z-20 bg-zinc-900 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)]' : ''}`}
       onClick={() => onSort(k)}
       title={title}
     >
@@ -895,9 +916,9 @@ function Th({
 }
 
 // Ausführliche Erklärung + Formel für den Tooltip der Konsistenz-Spalten
-function consistencyTooltip(periodLabel: string): string {
+function consistencyTooltip(periodLabel?: string): string {
   return (
-    `Konsistenz (${periodLabel}): Durchschnitt aus bis zu drei Komponenten (je 0–100 Punkte): ` +
+    `Konsistenz${periodLabel ? ` (${periodLabel})` : ''}: Durchschnitt aus bis zu drei Komponenten (je 0–100 Punkte): ` +
     `Trendgüte R² der linearen Regression über den Kursverlauf · Anteil positiver 5-Handelstage-Fenster · ` +
     `Drawdown-Bonus (0 % Max-Drawdown = 100 Punkte, −30 % oder schlechter = 0 Punkte). ` +
     `Bevorzugt stetige Trends gegenüber Aktien mit nur einem einzelnen Kurssprung.`
@@ -958,7 +979,7 @@ function Row({
           {watched ? '★' : '☆'}
         </button>
       </td>
-      <td className="sticky left-8 z-10 max-w-[150px] border-r border-zinc-800/70 bg-zinc-950 px-2 py-2 group-hover:bg-zinc-900">
+      <td className="sticky left-8 z-10 max-w-[150px] border-r border-zinc-800/70 bg-zinc-950 px-2 py-2 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)] group-hover:bg-zinc-900">
         <div className="truncate font-medium text-zinc-100" title={stock.name}>
           <span className="mr-1 font-normal text-zinc-600">{rank}.</span>
           {stock.name}

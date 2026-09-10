@@ -11,11 +11,12 @@ import { fileURLToPath } from 'node:url'
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const data = JSON.parse(await readFile(path.join(root, 'public/data/prices.json'), 'utf8'))
 
-// Normalzustand: ~1010 von 1011 Tickern, 3/3 Benchmarks, ~265-282 Handelstage (13 Monate).
-// Schwellen mit deutlichem Sicherheitsabstand nach unten, damit einzelne übliche
-// Ausfälle (aktuell: N1N.F) nicht triggern, ein Massenausfall aber schon.
-const MIN_STOCKS = 900
-const MAX_FAILED = 150
+// Normalzustand: ~2260 von 2270 Tickern (nach der US-/STOXX600-/FTSE250-Erweiterung),
+// 3/3 Benchmarks, ~265-282 Handelstage (13 Monate). Schwellen mit deutlichem
+// Sicherheitsabstand nach unten, damit einzelne übliche Ausfälle (aktuell: N1N.F) nicht
+// triggern, ein Massenausfall aber schon.
+const MIN_STOCKS = 2000
+const MAX_FAILED = 300
 const REQUIRED_BENCHMARKS = 3
 const MIN_DATES = 100
 const MAX_EMPTY_CLOSES = 10

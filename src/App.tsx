@@ -188,6 +188,9 @@ export default function App() {
   const [showKeyInput, setShowKeyInput] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
+  // Info-Banner statt reinem title-Tooltip: title zeigt auf Touch-Geräten (iPad etc.)
+  // gar nichts an, weil es keinen Hover gibt. Klick/Tap funktioniert überall.
+  const [showConsistencyInfo, setShowConsistencyInfo] = useState(false)
   const [keyDraft, setKeyDraft] = useState('')
 
   const [refreshing, setRefreshing] = useState(false)
@@ -780,7 +783,20 @@ export default function App() {
             <p className="text-sm mt-2">Suche oder Filter anpassen.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl ring-1 ring-zinc-800 [overflow-anchor:none]">
+          <>
+            {showConsistencyInfo && (
+              <div className="mb-3 flex items-start justify-between gap-3 rounded-lg ring-1 ring-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
+                <span>{consistencyTooltip()}</span>
+                <button
+                  onClick={() => setShowConsistencyInfo(false)}
+                  className="shrink-0 text-zinc-500 hover:text-zinc-300"
+                  aria-label="Hinweis schließen"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+            <div className="overflow-x-auto rounded-xl ring-1 ring-zinc-800 [overflow-anchor:none]">
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-zinc-900 text-[10px] uppercase tracking-wide text-zinc-600">
@@ -790,12 +806,17 @@ export default function App() {
                   <th colSpan={3} className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60">
                     Performance
                   </th>
-                  <th
-                    colSpan={3}
-                    className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60 cursor-help"
-                    title={consistencyTooltip()}
-                  >
-                    Konsistenz
+                  <th colSpan={3} className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60" title={consistencyTooltip()}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setShowConsistencyInfo((v) => !v)
+                      }}
+                      className="normal-case tracking-normal underline decoration-dotted underline-offset-2 hover:text-zinc-300"
+                    >
+                      Konsistenz ⓘ
+                    </button>
                   </th>
                   {tableBenchmarks.length > 0 && (
                     <th colSpan={tableBenchmarks.length} className="px-2 pt-2 pb-0.5 text-center font-medium border-b border-zinc-800/60">
@@ -855,7 +876,8 @@ export default function App() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
 
         {view === 'watch' && missingWatched.length > 0 && (

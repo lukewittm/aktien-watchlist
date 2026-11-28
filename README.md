@@ -30,7 +30,8 @@ Statt einer handgetippten Liste wird das Universum aus **echten Indexbeständen*
 - `scripts/fetch-prices.mjs` — Yahoo-Abruf: Batch-Quotes (Marktkap, KGV, Div., 52W, 50/200-Tage-Linie), Tages-Charts pro Ticker, Retry/Backoff, Forward-Fill, FX-Umrechnung nach EUR (inkl. GBp→GBP für LSE); rechnet 3M/6M/1J-Performance.
 - `public/data/prices.json` — generierte Datenbasis (~6 MB, volle Kurshistorie für Charts).
 - `src/App.tsx` — Top-Performer-Tabelle mit Filtern: Region, Land, Sektor, Marktkap, Min-Performance, Max-KGV, Min-Dividende, „über 200-Tage-Linie", „Welt-Indizes anzeigen"; 3M/6M/1J-Umschalter; sortierbare Spalten inkl. Konsistenz (3M/6M/1J gleichzeitig) und Outperformance vs. 3 Welt-Indizes (standardmäßig ausgeblendet, optional zuschaltbar).
-- `src/StockDetail.tsx` — Detail-Modal: großer Chart (Kurs / indexierter Benchmark-Vergleich), Kennzahlen, Watchlist-Toggle.
+- `src/StockDetail.tsx` — Detail-Modal: großer Chart (Kurs / indexierter Benchmark-Vergleich), Kennzahlen, Watchlist-Toggle, Abschnitt „Über das Unternehmen" (Beschreibung, Umsatz, Margen, Free Cashflow, Verschuldung, nächster Berichtstermin).
+- `scripts/fetch-fundamentals.mjs` — holt diese Unternehmensdaten (Yahoo `quoteSummary`) nach `public/data/fundamentals.json` (nicht committet). Im Workflow nur einmal pro Kalenderwoche, sonst aus dem Actions-Cache; die Detailansicht lädt die Datei erst beim Öffnen. Lokal: `npm run fetch:fundamentals`.
 
 ## Phasen-Status (aus dem Produktbrief)
 

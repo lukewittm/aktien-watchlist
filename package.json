@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "fetch": "node scripts/fetch-prices.mjs",
+    "fetch:fundamentals": "node scripts/fetch-fundamentals.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

@@ -47,6 +47,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+      # Fundamentaldaten (Firmenbeschreibung, Umsatz, Margen ...) ändern sich nur quartalsweise
+      # und der Abruf dauert einige Minuten – daher nur einmal pro Kalenderwoche neu holen und
+      # sonst aus dem Actions-Cache nehmen (wird, wie prices.json, nie committet). Schlägt der
+      # Abruf fehl, bleibt der Stand der Vorwoche (restore-keys) erhalten bzw. die Detailansicht
+      # zeigt den Abschnitt einfach nicht an.
+      - id: week
+        run: echo "w=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - id: fundcache
+        uses: actions/cache@v4
+        with:
+          path: public/data/fundamentals.json
+          key: fundamentals-${{ steps.week.outputs.w }}
+          restore-keys: fundamentals-
+      - if: steps.fundcache.outputs.cache-hit != 'true'
+        run: npm run fetch:fundamentals
+        continue-on-error: true
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

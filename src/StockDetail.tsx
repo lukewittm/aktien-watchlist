@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AreaSeries, ColorType, createChart, LineSeries, type ISeriesApi } from 'lightweight-charts'
 import { fetchIsin, getCachedIsin } from './isin'
 import { computeConsistency } from './consistency'
+import { loadFundamentals, type Fundamentals } from './fundamentals'
 import type { Benchmark, Stock } from './types'
 
 type ChartPeriod = '1M' | '3M' | '6M' | '1J'
@@ -35,6 +36,19 @@ function formatNumber(v: number | null, digits = 1): string {
   return v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
+function formatMoney(v: number | undefined, ccy: string | undefined): string {
+  if (v == null) return '–'
+  const abs = Math.abs(v)
+  const [div, unit] = abs >= 1e12 ? [1e12, 'Bio'] : abs >= 1e9 ? [1e9, 'Mrd'] : [1e6, 'Mio']
+  const n = (v / div).toLocaleString('de-DE', { maximumFractionDigits: abs / div >= 100 ? 0 : 1 })
+  return `${n} ${unit} ${ccy ?? ''}`.trim()
+}
+
+function formatPct(v: number | undefined, digits = 1): string {
+  if (v == null) return '–'
+  return `${(v * 100).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`
+}
+
 function formatVolume(v: number | null): string {
   if (v == null) return '–'
   if (v >= 1e6) return `${(v / 1e6).toFixed(1).replace('.', ',')} Mio`
@@ -63,6 +77,20 @@ export default function StockDetail({
   const [isin, setIsin] = useState<string | null>(() => getCachedIsin(stock.ticker))
   const [isinError, setIsinError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [fundamentals, setFundamentals] = useState<Record<string, Fundamentals> | null>(null)
+  const [descOpen, setDescOpen] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    loadFundamentals().then((f) => {
+      if (!cancelled) setFundamentals(f?.stocks ?? null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  useEffect(() => setDescOpen(false), [stock.ticker])
+  const fund = fundamentals?.[stock.ticker]
 
   useEffect(() => {
     setIsin(getCachedIsin(stock.ticker))
@@ -366,6 +394,72 @@ export default function StockDetail({
             </div>
           ))}
         </dl>
+
+        {fund && (
+          <section className="mt-6 border-t border-zinc-800 pt-5">
+            <h3 className="text-sm font-semibold text-zinc-200">Über das Unternehmen</h3>
+            <p className="mt-1 text-xs text-zinc-500">
+              {[
+                fund.i,
+                fund.e != null ? `${fund.e.toLocaleString('de-DE')} Mitarbeiter` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              {fund.w && /^https?:\/\//.test(fund.w) && (
+                <>
+                  {fund.i || fund.e != null ? ' · ' : ''}
+                  <a href={fund.w} target="_blank" rel="noreferrer noopener" className="underline hover:text-zinc-300">
+                    Website ↗
+                  </a>
+                </>
+              )}
+            </p>
+            {fund.d && (
+              <div className="mt-2">
+                <p className={`text-sm leading-relaxed text-zinc-300 ${descOpen ? '' : 'line-clamp-4'}`}>{fund.d}</p>
+                <button
+                  onClick={() => setDescOpen((v) => !v)}
+                  className="mt-1 text-xs text-zinc-500 underline hover:text-zinc-300"
+                >
+                  {descOpen ? 'weniger' : 'mehr'}
+                </button>
+                <span className="ml-2 text-xs text-zinc-600">Beschreibung auf Englisch, Quelle: Yahoo Finance</span>
+              </div>
+            )}
+
+            <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3">
+              {(
+                [
+                  ['Umsatz (12 Mon.)', formatMoney(fund.r, fund.c), ''],
+                  [
+                    'Umsatz-Wachstum',
+                    formatPct(fund.g),
+                    fund.g == null ? '' : fund.g >= 0 ? 'text-emerald-400' : 'text-red-400',
+                  ],
+                  ['Operative Marge', formatPct(fund.om), ''],
+                  ['Gewinnmarge', formatPct(fund.pm), ''],
+                  ['Free Cashflow', formatMoney(fund.f, fund.c), ''],
+                  ['Verschuldung (D/E)', fund.de != null ? `${formatNumber(fund.de, 0)} %` : '–', ''],
+                  [
+                    'Nächster Bericht',
+                    fund.n
+                      ? new Date(fund.n).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                      : '–',
+                    '',
+                  ],
+                ] as [string, string, string][]
+              ).map(([label, value, color]) => (
+                <div key={label} className="rounded-lg bg-zinc-950/60 ring-1 ring-zinc-800 px-3 py-2">
+                  <dt className="text-xs text-zinc-500">{label}</dt>
+                  <dd className={`text-sm font-medium tabular-nums mt-0.5 ${color || 'text-zinc-200'}`}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-xs text-zinc-600">
+              Geschäftszahlen in {fund.c ?? 'Berichtswährung'}, nicht in EUR umgerechnet. Daten werden wöchentlich aktualisiert.
+            </p>
+          </section>
+        )}
       </div>
     </div>
   )

@@ -216,7 +216,7 @@ export default function App() {
   const [showWorldIndices, setShowWorldIndices] = useState(false)
 
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/prices.json`)
+    fetch(`${import.meta.env.BASE_URL}data/prices.json`, { cache: 'no-cache' })
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json() as Promise<RawPricesFile>

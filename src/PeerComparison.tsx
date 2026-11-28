@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { Fundamentals } from './fundamentals'
-import { comparePeers, METRICS, type MetricFormat, type PeerScope } from './peers'
+import { comparePeers, METRICS, type MetricFormat, type PeerMode, type PeerScope } from './peers'
 import type { Stock } from './types'
 
 const REGION_NAME: Record<Stock['region'], string> = { EU: 'Europa', US: 'USA', JP: 'Japan', EM: 'Emerging Markets' }
-const PEER_ROWS = 8
+const RANK_ROWS = 10
+const SHORT: Record<string, string> = { om: 'Op. Marge', g: 'Wachstum', perf6m: '6M' }
 
 function fmt(v: number | null | undefined, format: MetricFormat): string {
   if (v == null) return '–'
@@ -32,33 +33,53 @@ export default function PeerComparison({
   onSelect: (s: Stock) => void
 }) {
   const [scope, setScope] = useState<PeerScope>('global')
+  const [mode, setMode] = useState<PeerMode>('direct')
   const result = useMemo(
-    () => comparePeers(stock, allStocks, fundamentals, scope),
-    [stock, allStocks, fundamentals, scope]
+    () => comparePeers(stock, allStocks, fundamentals, scope, mode),
+    [stock, allStocks, fundamentals, scope, mode]
   )
   const [showAll, setShowAll] = useState(false)
 
-  const scopeButtons = (
+  const chips = <T extends string>(value: T, set: (v: T) => void, options: [T, string][]) => (
     <div className="flex rounded-lg bg-zinc-950 p-1 ring-1 ring-zinc-800 w-fit">
-      {(['global', 'region'] as const).map((s) => (
+      {options.map(([key, label]) => (
         <button
-          key={s}
-          onClick={() => setScope(s)}
+          key={key}
+          onClick={() => set(key)}
           className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
-            scope === s ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+            value === key ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
-          {s === 'global' ? 'Weltweit' : `Nur ${REGION_NAME[stock.region]}`}
+          {label}
         </button>
       ))}
     </div>
   )
+  const controls = (
+    <div className="flex flex-wrap items-center gap-2">
+      {chips<PeerMode>(mode, setMode, [
+        ['direct', 'Direkte Wettbewerber'],
+        ['industry', 'Ganze Branche'],
+      ])}
+      {chips<PeerScope>(scope, setScope, [
+        ['global', 'Weltweit'],
+        ['region', `Nur ${REGION_NAME[stock.region]}`],
+      ])}
+    </div>
+  )
+
+  const ranking = result?.ranking ?? []
+  const selfIdx = ranking.findIndex((r) => r.isSelf)
+  const selfOutside = !showAll && selfIdx >= RANK_ROWS
+  const shownRows = showAll ? ranking : selfOutside ? [...ranking.slice(0, RANK_ROWS), ranking[selfIdx]] : ranking.slice(0, RANK_ROWS)
+  const table = METRICS.filter((m) => m.key !== 'fcf' && m.key !== 'de')
 
   return (
     <section className="mt-6 border-t border-zinc-800 pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-zinc-200">Branchenvergleich</h3>
-        {scopeButtons}
+      </div>
+      <div className="mt-2">{controls}
       </div>
 
       {!result ? (
@@ -67,8 +88,13 @@ export default function PeerComparison({
         <>
           <p className="mt-1 text-xs text-zinc-500">
             Vergleichsgruppe: {result.basis === 'industry' ? 'Branche' : 'Sektor'} „{result.basisLabel}“ ·{' '}
-            {result.groupSize} Unternehmen
+            {result.groupSize} Unternehmen inkl. dieser Aktie
             {result.basis === 'sector' && ' (Branche zu klein, Vergleich auf Sektor-Ebene)'}
+          </p>
+          <p className="text-xs text-zinc-600">
+            {result.mode === 'direct'
+              ? 'Auswahl: gleiche Branche, ähnliche Geschäftsbeschreibung und ähnliche Größe, ohne Doppelnotierungen.'
+              : 'Alle Unternehmen der Branche, ohne Doppelnotierungen.'}
           </p>
 
           {result.composite && (
@@ -119,55 +145,64 @@ export default function PeerComparison({
             ))}
           </ul>
 
-          {result.peers.length > 0 && (
-            <div className="mt-5">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Wettbewerber</h4>
-              <div className="mt-2 overflow-x-auto rounded-lg ring-1 ring-zinc-800">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="bg-zinc-950/60 text-zinc-500">
-                      <th className="px-2 py-1.5 text-left font-medium">Unternehmen</th>
-                      <th className="px-2 py-1.5 text-right font-medium">Marktkap</th>
-                      {METRICS.filter((m) => m.key !== 'fcf' && m.key !== 'de').map((m) => (
-                        <th key={m.key} className="px-2 py-1.5 text-right font-medium whitespace-nowrap">
-                          {m.key === 'perf6m' ? '6M' : m.key === 'om' ? 'Op. Marge' : m.key === 'g' ? 'Wachstum' : m.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-800/70">
-                    {result.peers.slice(0, showAll ? undefined : PEER_ROWS).map((p) => (
-                      <tr key={p.ticker} className="cursor-pointer hover:bg-zinc-800/50" onClick={() => onSelect(p)}>
+          <div className="mt-5">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Rangliste der Vergleichsgruppe</h4>
+            <div className="mt-2 overflow-x-auto rounded-lg ring-1 ring-zinc-800">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-zinc-950/60 text-zinc-500">
+                    <th className="px-2 py-1.5 text-right font-medium" title="Gesamtrang über die sechs Kennzahlen oben (gleich gewichtet)">
+                      #
+                    </th>
+                    <th className="px-2 py-1.5 text-left font-medium">Unternehmen</th>
+                    <th className="px-2 py-1.5 text-right font-medium">Marktkap</th>
+                    {table.map((m) => (
+                      <th key={m.key} className="px-2 py-1.5 text-right font-medium whitespace-nowrap">
+                        {SHORT[m.key] ?? m.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/70">
+                  {shownRows.map((row) => {
+                    const p = row.stock
+                    return (
+                      <tr
+                        key={p.ticker}
+                        className={`${row.isSelf ? 'bg-zinc-800/70' : 'cursor-pointer hover:bg-zinc-800/50'}`}
+                        onClick={row.isSelf ? undefined : () => onSelect(p)}
+                      >
+                        <td className="px-2 py-1.5 text-right tabular-nums text-zinc-500">{row.rank ?? '–'}</td>
                         <td className="max-w-[170px] px-2 py-1.5">
                           <div className="truncate text-zinc-200" title={p.name}>
                             {p.name}
+                            {row.isSelf && <span className="ml-1.5 text-zinc-500">· diese Aktie</span>}
                           </div>
                           <div className="text-zinc-600">{p.ticker}</div>
                         </td>
                         <td className="px-2 py-1.5 text-right tabular-nums text-zinc-300">
-                          {p.marketCapEUR != null ? `${(p.marketCapEUR / 1e9).toLocaleString('de-DE', { maximumFractionDigits: p.marketCapEUR >= 1e11 ? 0 : 1 })} Mrd €` : '–'}
+                          {p.marketCapEUR != null
+                            ? `${(p.marketCapEUR / 1e9).toLocaleString('de-DE', { maximumFractionDigits: p.marketCapEUR >= 1e11 ? 0 : 1 })} Mrd €`
+                            : '–'}
                         </td>
-                        {METRICS.filter((m) => m.key !== 'fcf' && m.key !== 'de').map((m) => (
+                        {table.map((m) => (
                           <td key={m.key} className="px-2 py-1.5 text-right tabular-nums text-zinc-300">
                             {fmt(m.get(p, fundamentals?.[p.ticker]), m.format)}
                           </td>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {result.peers.length > PEER_ROWS && (
-                <button
-                  onClick={() => setShowAll((v) => !v)}
-                  className="mt-1.5 text-xs text-zinc-500 underline hover:text-zinc-300"
-                >
-                  {showAll ? 'weniger anzeigen' : `alle ${result.peers.length} anzeigen`}
-                </button>
-              )}
-              <p className="mt-1 text-xs text-zinc-600">Sortiert nach Marktkapitalisierung, Klick öffnet die Aktie.</p>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
-          )}
+            {ranking.length > RANK_ROWS + (selfOutside ? 1 : 0) && (
+              <button onClick={() => setShowAll((v) => !v)} className="mt-1.5 text-xs text-zinc-500 underline hover:text-zinc-300">
+                {showAll ? 'weniger anzeigen' : `alle ${ranking.length} anzeigen`}
+              </button>
+            )}
+            <p className="mt-1 text-xs text-zinc-600">Sortiert nach Gesamtrang, Klick auf eine Zeile öffnet die Aktie.</p>
+          </div>
           <p className="mt-3 text-xs text-zinc-600">
             Relativer Vergleich innerhalb der Gruppe auf Basis der gezeigten Kennzahlen – keine Anlageempfehlung.
             Einmalige Effekte, unterschiedliche Rechnungslegung und Währungen können einzelne Werte verzerren.

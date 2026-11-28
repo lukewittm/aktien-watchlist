@@ -29,6 +29,8 @@ import type { Stock } from './types'
 const PERIODS: MarketPeriod[] = ['1T', '1W', '1M', '3M']
 /** Kennzahlen, die immer oben stehen; der Rest klappt unter "Weitere Märkte" auf. */
 const KPI = ['^GDAXI', '^GSPC', '^IXIC', '^SOX', 'ECB:YC10', '^TNX', 'EURUSD=X', '^VIX']
+/** Zweite Kachelreihe: Edelmetalle, Rohstoffe, Krypto */
+const KPI_ALT = ['GC=F', 'GC-EUR', 'SI=F', 'PL=F', 'HG=F', 'CL=F', 'BTC-USD', 'ETH-USD']
 const SHORT_NAME: Record<string, string> = {
   '^GSPC': 'S&P 500',
   '^IXIC': 'Nasdaq',
@@ -38,6 +40,14 @@ const SHORT_NAME: Record<string, string> = {
   '^TNX': 'US-Zins 10 J.',
   'ECB:YC10': 'Euro-Zins 10 J.',
   'EURUSD=X': 'Euro / Dollar',
+  'GC=F': 'Gold',
+  'GC-EUR': 'Gold in €',
+  'SI=F': 'Silber',
+  'PL=F': 'Platin',
+  'HG=F': 'Kupfer',
+  'CL=F': 'Öl (WTI)',
+  'BTC-USD': 'Bitcoin',
+  'ETH-USD': 'Ethereum',
 }
 const NEWS_VISIBLE = 8
 const SIDE_ROWS = 5
@@ -227,6 +237,8 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
 const strengthWord = (r: number) => (Math.abs(r) >= 0.6 ? 'stark' : Math.abs(r) >= 0.3 ? 'mittel' : 'schwach')
 
 function CorrelationCard({ pairs }: { pairs: CorrPair[] }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? pairs : pairs.slice(0, 6)
   return (
     <section className={`${CARD} p-4`}>
       <h2 className={LABEL}>Wie hängt das zusammen?</h2>
@@ -234,7 +246,7 @@ function CorrelationCard({ pairs }: { pairs: CorrPair[] }) {
         Wochenänderungen der letzten 12 Monate: +1 = bewegen sich gleich, 0 = kein Zusammenhang, −1 = gegenläufig. Zusammenhang ist keine Ursache.
       </p>
       <ul className="mt-3 space-y-3">
-        {pairs.map((p) => (
+        {shown.map((p) => (
           <li key={p.label}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="text-zinc-200">{p.label}</span>
@@ -254,6 +266,11 @@ function CorrelationCard({ pairs }: { pairs: CorrPair[] }) {
           </li>
         ))}
       </ul>
+      {pairs.length > 6 && (
+        <button onClick={() => setAll((v) => !v)} className="mt-3 text-xs text-zinc-500 hover:text-zinc-300">
+          {all ? 'Weniger ▴' : `Mehr Paare (${pairs.length - 6}) ▾`}
+        </button>
+      )}
     </section>
   )
 }
@@ -266,6 +283,9 @@ const GLOSSARY: [string, string][] = [
   ['VIX', 'Angstbarometer der US-Börse: Je höher, desto nervöser die Anleger. Faustregel: unter 20 ruhig, über 30 sehr nervös.'],
   ['Zins 10 Jahre (Euro / US)', 'Rendite, die Staaten für zehnjährige Anleihen zahlen. Steigt sie, werden Kredite teurer und Anleihen für Anleger gegenüber Aktien attraktiver.'],
   ['EZB-Leitzins', 'Zins, zu dem sich Banken Geld bei der EZB leihen. Steuert die Zinsen für Sparer und Kredite im Euroraum.'],
+  ['Gold, Silber, Platin', 'Edelmetalle. Gold gilt als Wertspeicher in unsicheren Zeiten, wird aber in Dollar gehandelt. "Gold in €" zeigt den Preis für Anleger im Euroraum.'],
+  ['Kupfer, Öl', 'Rohstoffe mit engem Bezug zur Konjunktur: Brauchen Firmen mehr davon, steigen die Preise meist.'],
+  ['Bitcoin, Ethereum', 'Kryptowährungen: sehr stark schwankend, rund um die Uhr handelbar, ohne Zinsen oder Dividenden. Kurse in US-Dollar.'],
   ['Euro / Dollar', 'Wie viele US-Dollar ein Euro kostet. Steigt er, sind US-Anlagen in Euro gerechnet weniger wert (alle Aktienkurse hier sind in Euro).'],
   ['Breite, Median', 'Breite: Anteil der Aktien im Minus. Median: die mittlere Veränderung, einzelne Ausreißer verzerren sie nicht.'],
 ]
@@ -352,7 +372,8 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   const feedName = (id: string) => market?.feeds.find((f) => f.id === id)?.name ?? id
 
   const kpis = market ? KPI.map((sym) => market.series.find((s) => s.symbol === sym)).filter((s): s is MarketSeries => !!s) : []
-  const others = market ? market.series.filter((s) => !KPI.includes(s.symbol)) : []
+  const kpisAlt = market ? KPI_ALT.map((sym) => market.series.find((s) => s.symbol === sym)).filter((s): s is MarketSeries => !!s) : []
+  const others = market ? market.series.filter((s) => !KPI.includes(s.symbol) && !KPI_ALT.includes(s.symbol)) : []
   const groupRows = condense(groupView === 'sector' ? sectors : groupView === 'country' ? countries : industries, 6)
 
   const stockRow = (m: { stock: Stock; pct: number }) => (
@@ -395,6 +416,16 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
               <KpiTile key={s.symbol} s={s} period={period} />
             ))}
           </div>
+          {kpisAlt.length > 0 && (
+            <>
+              <h2 className={`${LABEL} mb-2 mt-4`}>Rohstoffe & Krypto</h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {kpisAlt.map((s) => (
+                  <KpiTile key={s.symbol} s={s} period={period} />
+                ))}
+              </div>
+            </>
+          )}
           {others.length > 0 && (
             <div className="mt-2">
               <button onClick={() => setMoreMarkets((v) => !v)} className="text-xs text-zinc-500 hover:text-zinc-300">

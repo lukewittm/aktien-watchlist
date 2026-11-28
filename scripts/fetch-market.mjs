@@ -26,9 +26,16 @@ const SERIES = [
   { symbol: '^TNX', name: 'US-Rendite 10 Jahre', group: 'rates', kind: 'pts', unit: '%' },
   { symbol: 'DX-Y.NYB', name: 'US-Dollar-Index', group: 'fx', kind: 'pct' },
   { symbol: 'EURUSD=X', name: 'Euro / US-Dollar', group: 'fx', kind: 'pct' },
-  { symbol: 'GC=F', name: 'Gold (USD/Unze)', group: 'fx', kind: 'pct' },
-  { symbol: 'CL=F', name: 'Rohöl WTI (USD/Barrel)', group: 'fx', kind: 'pct' },
-  { symbol: 'BTC-USD', name: 'Bitcoin (USD)', group: 'fx', kind: 'pct' },
+  { symbol: 'GC=F', name: 'Gold (USD/Unze)', group: 'commodities', kind: 'pct' },
+  { symbol: 'SI=F', name: 'Silber (USD/Unze)', group: 'commodities', kind: 'pct' },
+  { symbol: 'PL=F', name: 'Platin (USD/Unze)', group: 'commodities', kind: 'pct' },
+  { symbol: 'PA=F', name: 'Palladium (USD/Unze)', group: 'commodities', kind: 'pct' },
+  { symbol: 'HG=F', name: 'Kupfer (USD/Pfund)', group: 'commodities', kind: 'pct' },
+  { symbol: 'CL=F', name: 'Rohöl WTI (USD/Barrel)', group: 'commodities', kind: 'pct' },
+  { symbol: 'BTC-USD', name: 'Bitcoin (USD)', group: 'crypto', kind: 'pct' },
+  { symbol: 'ETH-USD', name: 'Ethereum (USD)', group: 'crypto', kind: 'pct' },
+  { symbol: 'SOL-USD', name: 'Solana (USD)', group: 'crypto', kind: 'pct' },
+  { symbol: 'XRP-USD', name: 'XRP (USD)', group: 'crypto', kind: 'pct' },
 ]
 
 // Euro-Zinsen aus dem EZB-Datenportal (frei, ohne Schlüssel): Rendite 10-jähriger Staatsanleihen
@@ -154,7 +161,24 @@ console.log('Hole Indizes/Makro ...')
 const results = await Promise.all(SERIES.map(fetchSeries))
 const ecbSeries = (await Promise.all(ECB_SERIES.map(fetchEcb))).filter(Boolean)
 const yahooSeries = results.filter(Boolean)
-const series = [...yahooSeries, ...ecbSeries]
+// Gold in Euro (für Anleger im Euroraum der relevante Preis): Gold in USD geteilt durch Euro/Dollar,
+// mit dem jeweils letzten bekannten Wechselkurs je Datum
+function goldInEuro() {
+  const gold = yahooSeries.find((s) => s.symbol === 'GC=F')
+  const fx = yahooSeries.find((s) => s.symbol === 'EURUSD=X')
+  if (!gold || !fx) return null
+  const history = []
+  let j = 0
+  let rate = null
+  for (const [d, price] of gold.history) {
+    while (j < fx.history.length && fx.history[j][0] <= d) rate = fx.history[j++][1]
+    if (rate) history.push([d, Math.round((price / rate) * 100) / 100])
+  }
+  return history.length >= 20 ? { symbol: 'GC-EUR', name: 'Gold (EUR/Unze)', group: 'commodities', kind: 'pct', currency: 'EUR', history } : null
+}
+
+const derived = [goldInEuro()].filter(Boolean)
+const series = [...yahooSeries, ...derived, ...ecbSeries]
 for (const d of SERIES) if (!series.find((s) => s.symbol === d.symbol)) console.warn(`Keine Daten für ${d.symbol}`)
 console.log(`  ${yahooSeries.length}/${SERIES.length} Yahoo-Serien, ${ecbSeries.length}/${ECB_SERIES.length} EZB-Serien`)
 

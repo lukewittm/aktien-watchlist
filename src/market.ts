@@ -18,7 +18,7 @@ export const PERIOD_BRIEF_TITLE: Record<MarketPeriod, string> = {
 export interface MarketSeries {
   symbol: string
   name: string
-  group: 'indices' | 'rates' | 'fx'
+  group: 'indices' | 'rates' | 'fx' | 'commodities' | 'crypto'
   /** pct: Veränderung in %, pts: in Punkten/Prozentpunkten (Zinsen, VIX) */
   kind: 'pct' | 'pts'
   unit?: string
@@ -258,6 +258,9 @@ const CORR_PAIRS: { a: string; b: string; label: string; note: string }[] = [
   { a: '^GDAXI', b: '^TNX', label: 'DAX ↔ US-Zins', note: 'Reagiert der DAX auf US-Zinsen?' },
   { a: 'ECB:YC10', b: '^TNX', label: 'Euro-Zins ↔ US-Zins', note: 'Zinsen verschiedener Länder bewegen sich oft gemeinsam.' },
   { a: '^GDAXI', b: 'EURUSD=X', label: 'DAX ↔ Euro/Dollar', note: 'Ein starker Euro belastet oft Exporteure.' },
+  { a: 'BTC-USD', b: '^IXIC', label: 'Bitcoin ↔ Nasdaq', note: 'Verhält sich Bitcoin eher wie eine Tech-Aktie?' },
+  { a: 'GC=F', b: 'DX-Y.NYB', label: 'Gold ↔ US-Dollar', note: 'Gold wird in Dollar gehandelt: drückt ein starker Dollar den Preis?' },
+  { a: 'GC=F', b: '^GSPC', label: 'Gold ↔ S&P 500', note: 'Läuft Gold gegen die Börse (Krisenschutz) oder mit ihr?' },
 ]
 
 /**

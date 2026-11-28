@@ -199,17 +199,35 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
           {brief.highlights.length > 0 && (
             <ul className="mt-3 space-y-2.5">
               {brief.highlights.map((h) => (
-                <li key={h.title}>
+                <li key={h.title} className="rounded-lg bg-zinc-950/50 ring-1 ring-zinc-800 px-3 py-2.5">
                   <div className="text-sm font-medium text-zinc-200">{h.title}</div>
-                  <p className="text-sm text-zinc-400">{h.text}</p>
+                  <p className="mt-1 text-sm text-zinc-300">
+                    <span className="mr-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">Zahlen</span>
+                    {h.beobachtung}
+                  </p>
+                  <p className="mt-1.5 text-sm text-zinc-400">
+                    <span
+                      className={`mr-1.5 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        h.stuetzung === 'direkt'
+                          ? 'bg-emerald-500/15 text-emerald-300'
+                          : h.stuetzung === 'indirekt'
+                            ? 'bg-amber-400/15 text-amber-300'
+                            : 'bg-zinc-800 text-zinc-400'
+                      }`}
+                      title="Wie gut die Schlagzeilen diese Begründung tragen"
+                    >
+                      {h.stuetzung === 'direkt' ? 'laut Schlagzeile' : h.stuetzung === 'indirekt' ? 'nur thematisch passend' : 'Ursache nicht erkennbar'}
+                    </span>
+                    {h.begruendung}
+                  </p>
                   {h.news.length > 0 && (
-                    <p className="mt-0.5 text-xs text-zinc-500">
+                    <p className="mt-1 text-xs text-zinc-500">
                       Quelle:{' '}
                       {h.news.map((n, i) => (
                         <span key={n.u}>
                           {i > 0 && ' · '}
-                          <a href={n.u} target="_blank" rel="noreferrer noopener" className="underline hover:text-zinc-300">
-                            {n.s}
+                          <a href={n.u} target="_blank" rel="noreferrer noopener" className="underline hover:text-zinc-300" title={n.t}>
+                            {n.s}: {n.t.length > 70 ? n.t.slice(0, 70) + ' …' : n.t}
                           </a>
                         </span>
                       ))}

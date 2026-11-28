@@ -186,7 +186,16 @@ export interface MarketBrief {
   generatedAt: string
   dataDate: string
   summary: string
-  highlights: { title: string; text: string; news: { t: string; u: string; s: string }[] }[]
+  highlights: {
+    title: string
+    /** was zeigen die Zahlen */
+    beobachtung: string
+    /** was sagen die Schlagzeilen dazu */
+    begruendung: string
+    /** wie gut die Schlagzeilen die Begründung tragen */
+    stuetzung: 'direkt' | 'indirekt' | 'keine'
+    news: { t: string; u: string; s: string }[]
+  }[]
 }
 
 let briefCache: Promise<MarketBrief | null> | null = null

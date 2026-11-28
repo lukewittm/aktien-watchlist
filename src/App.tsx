@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Sparkline from './Sparkline'
 import StockDetail from './StockDetail'
 import { loadWatchlist, saveWatchlist, type WatchlistEntry } from './watchlist'
@@ -8,6 +8,7 @@ import { computeConsistency, percentileRank, type Consistency } from './consiste
 import { getNewcomers, rememberTop } from './newInTop'
 import { countryCodeOf, countryOf, HIGH_INFLATION_COUNTRY_CODES } from './country'
 import MarketView from './MarketView'
+import { shortName } from './names'
 import type { Benchmark, PricesFile, Region, Stock } from './types'
 
 type PerfKey = 'perf3m' | 'perf6m' | 'perf12m'
@@ -28,6 +29,13 @@ type SortKey =
 type RankMode = 'perf' | 'combined'
 type RegionFilter = Region | 'ALL'
 type View = 'top' | 'watch' | 'market'
+
+const FIELD = 'mt-1 h-9 w-full rounded-lg bg-zinc-950 px-2.5 text-sm text-zinc-100 ring-1 ring-zinc-800 focus:outline-none focus:ring-zinc-600'
+const SEG = 'flex rounded-lg bg-zinc-950 p-0.5 ring-1 ring-zinc-800'
+const segBtn = (on: boolean) =>
+  `whitespace-nowrap rounded-md px-2.5 py-1 text-sm transition-colors sm:px-3 ${on ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`
+/** Spalten-Sichtbarkeit: Spalte des gewählten Zeitraums immer (leicht hinterlegt), die übrigen erst ab md */
+const colVis = (active: boolean) => (active ? 'bg-white/[0.03]' : 'hidden md:table-cell')
 
 const REGION_LABELS: Record<RegionFilter, string> = {
   ALL: 'Alle',
@@ -288,6 +296,8 @@ export default function App() {
   function setNote(ticker: string, note: string) {
     setWatchlist((prev) => prev.map((e) => (e.ticker === ticker ? { ...e, note } : e)))
   }
+
+  const activeFilters = [sector !== 'ALL', country !== 'ALL', !!minPerf, !!maxPE, !!minDiv, above200, minCapBn !== 2, showWorldIndices].filter(Boolean).length
 
   const effectiveSortKey: SortKey = sortKey ?? (rankMode === 'combined' ? 'combined' : period)
 
@@ -551,15 +561,15 @@ export default function App() {
           <MarketView stocks={data?.stocks ?? []} onSelect={setSelected} />
         ) : (
           <>
-        <div className="rounded-xl ring-1 ring-zinc-800 bg-zinc-900/40 p-3 mb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-48">
+        <div className="mb-4 rounded-2xl bg-zinc-900/60 p-3 ring-1 ring-white/5">
+          <div className="flex items-center gap-2">
+            <div className="relative min-w-0 flex-1">
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Suche (Name, Ticker) …"
-                className="w-full rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 pr-7 text-sm text-zinc-100 placeholder:text-zinc-600 focus:ring-zinc-600 focus:outline-none"
+                placeholder="Suche nach Name oder Ticker …"
+                className="h-9 w-full rounded-lg bg-zinc-950 pl-2.5 pr-7 text-sm text-zinc-100 ring-1 ring-zinc-800 placeholder:text-zinc-600 focus:outline-none focus:ring-zinc-600"
               />
               {search && (
                 <button
@@ -571,24 +581,43 @@ export default function App() {
                 </button>
               )}
             </div>
-
             {view === 'top' && (
-              <div className="flex flex-wrap rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800">
+              <button
+                onClick={() => setShowFilters((v) => !v)}
+                aria-expanded={showFilters}
+                className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm ring-1 transition-colors ${
+                  showFilters || activeFilters > 0 ? 'bg-zinc-800 text-zinc-100 ring-zinc-600' : 'bg-zinc-950 text-zinc-400 ring-zinc-800 hover:text-zinc-200'
+                }`}
+              >
+                Filter
+                {activeFilters > 0 && (
+                  <span className="rounded-full bg-emerald-500/20 px-1.5 text-[11px] font-medium leading-5 text-emerald-300">{activeFilters}</span>
+                )}
+                <span className="text-xs text-zinc-500" aria-hidden>
+                  {showFilters ? '▴' : '▾'}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {view === 'top' && (
+              <div className={SEG}>
                 {(Object.keys(REGION_LABELS) as RegionFilter[]).map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setRegion(r)}
-                    className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                      region === r ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {REGION_LABELS[r]}
+                  <button key={r} onClick={() => setRegion(r)} className={segBtn(region === r)}>
+                    {r === 'EM' ? (
+                      <>
+                        <span className="sm:hidden">EM</span>
+                        <span className="hidden sm:inline">{REGION_LABELS[r]}</span>
+                      </>
+                    ) : (
+                      REGION_LABELS[r]
+                    )}
                   </button>
                 ))}
               </div>
             )}
-
-            <div className="flex rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800">
+            <div className={SEG}>
               {(['perf3m', 'perf6m', 'perf12m'] as const).map((p) => (
                 <button
                   key={p}
@@ -596,139 +625,104 @@ export default function App() {
                     setPeriod(p)
                     if (sortKey === 'perf3m' || sortKey === 'perf6m' || sortKey === 'perf12m') setSortKey(null)
                   }}
-                  className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                    period === p ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  className={segBtn(period === p)}
                 >
                   {p === 'perf3m' ? '3M' : p === 'perf6m' ? '6M' : '1J'}
                 </button>
               ))}
             </div>
-
-            {view === 'top' && (
-              <button
-                onClick={() => setShowFilters((v) => !v)}
-                className="sm:hidden ml-auto text-sm text-zinc-400 hover:text-zinc-200 underline"
-              >
-                {showFilters ? 'Weniger Filter ▴' : 'Weitere Filter ▾'}
-              </button>
-            )}
           </div>
 
-          {view === 'top' && (
-            <div className={`${showFilters ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 pt-3 border-t border-zinc-800/70 text-sm text-zinc-400`}>
-              <div className="flex rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800" title="Standard-Sortierung, wenn keine Spalte manuell angeklickt ist">
-                {(['perf', 'combined'] as const).map((m) => (
+          {view === 'top' && showFilters && (
+            <div className="mt-3 border-t border-zinc-800/70 pt-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="col-span-2 sm:col-span-4">
+                  <div className="text-[11px] text-zinc-500">Ranking</div>
+                  <div className={`${SEG} mt-1 w-fit`} title="Standard-Sortierung, wenn keine Spalte manuell angeklickt ist">
+                    {(['perf', 'combined'] as const).map((m) => (
+                      <button
+                        key={m}
+                        onClick={() => {
+                          setRankMode(m)
+                          if (sortKey === 'perf3m' || sortKey === 'perf6m' || sortKey === 'perf12m' || sortKey === 'combined') setSortKey(null)
+                        }}
+                        className={segBtn(rankMode === m)}
+                      >
+                        {m === 'perf' ? 'Performance' : 'Perf. × Konsistenz'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="block text-[11px] text-zinc-500">
+                  Sektor
+                  <select value={sector} onChange={(e) => setSector(e.target.value)} className={FIELD}>
+                    <option value="ALL">Alle</option>
+                    {sectors.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-[11px] text-zinc-500">
+                  Land
+                  <select value={country} onChange={(e) => setCountry(e.target.value)} className={FIELD}>
+                    <option value="ALL">Alle</option>
+                    {countries.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block text-[11px] text-zinc-500">
+                  Marktkap ≥ (Mrd €)
+                  <input type="number" min={0} value={minCapBn} onChange={(e) => setMinCapBn(Number(e.target.value))} className={FIELD} />
+                </label>
+                <label className="block text-[11px] text-zinc-500">
+                  Performance {period === 'perf3m' ? '3M' : period === 'perf6m' ? '6M' : '1J'} ≥ (%)
+                  <input type="number" value={minPerf} onChange={(e) => setMinPerf(e.target.value)} placeholder="–" className={FIELD} />
+                </label>
+                <label className="block text-[11px] text-zinc-500">
+                  KGV ≤
+                  <input type="number" value={maxPE} onChange={(e) => setMaxPE(e.target.value)} placeholder="–" className={FIELD} />
+                </label>
+                <label className="block text-[11px] text-zinc-500">
+                  Dividende ≥ (%)
+                  <input type="number" value={minDiv} onChange={(e) => setMinDiv(e.target.value)} placeholder="–" className={FIELD} />
+                </label>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    ['über 200-Tage-Linie', above200, setAbove200, 'Nur Aktien, deren Kurs über dem 200-Tage-Durchschnitt liegt'],
+                    ['Welt-Indizes anzeigen', showWorldIndices, setShowWorldIndices, 'MSCI World, MSCI EM, S&P 500 als zusätzliche Vergleichsspalten einblenden'],
+                  ] as const
+                ).map(([label, on, set, hint]) => (
                   <button
-                    key={m}
-                    onClick={() => {
-                      setRankMode(m)
-                      if (sortKey === 'perf3m' || sortKey === 'perf6m' || sortKey === 'perf12m' || sortKey === 'combined') setSortKey(null)
-                    }}
-                    className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                      rankMode === m ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                    key={label}
+                    onClick={() => set(!on)}
+                    aria-pressed={on}
+                    title={hint}
+                    className={`rounded-full px-3 py-1 text-xs ring-1 transition-colors ${
+                      on ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/40' : 'text-zinc-400 ring-zinc-800 hover:text-zinc-200'
                     }`}
                   >
-                    {m === 'perf' ? 'Performance' : 'Perf. × Konsistenz'}
+                    {on ? '✓ ' : ''}
+                    {label}
                   </button>
                 ))}
+                {activeFilters > 0 && (
+                  <button
+                    onClick={() => {
+                      setSector('ALL'); setCountry('ALL'); setMinPerf(''); setMaxPE(''); setMinDiv(''); setAbove200(false); setMinCapBn(2); setShowWorldIndices(false)
+                    }}
+                    className="ml-auto text-xs text-zinc-500 underline hover:text-zinc-300"
+                  >
+                    Filter zurücksetzen
+                  </button>
+                )}
               </div>
-              <label className="flex items-center gap-1.5">
-                Sektor
-                <select
-                  value={sector}
-                  onChange={(e) => setSector(e.target.value)}
-                  className="rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100"
-                >
-                  <option value="ALL">Alle</option>
-                  {sectors.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-1.5">
-                Land
-                <select
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100"
-                >
-                  <option value="ALL">Alle</option>
-                  {countries.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex items-center gap-1.5">
-                Marktkap ≥
-                <input
-                  type="number"
-                  min={0}
-                  value={minCapBn}
-                  onChange={(e) => setMinCapBn(Number(e.target.value))}
-                  className="w-16 rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100 text-right"
-                />
-                Mrd €
-              </label>
-              <label className="flex items-center gap-1.5">
-                Perf. {period === 'perf3m' ? '3M' : period === 'perf6m' ? '6M' : '1J'} ≥
-                <input
-                  type="number"
-                  value={minPerf}
-                  onChange={(e) => setMinPerf(e.target.value)}
-                  placeholder="–"
-                  className="w-16 rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100 text-right"
-                />
-                %
-              </label>
-              <label className="flex items-center gap-1.5">
-                KGV ≤
-                <input
-                  type="number"
-                  value={maxPE}
-                  onChange={(e) => setMaxPE(e.target.value)}
-                  placeholder="–"
-                  className="w-16 rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100 text-right"
-                />
-              </label>
-              <label className="flex items-center gap-1.5">
-                Div. ≥
-                <input
-                  type="number"
-                  value={minDiv}
-                  onChange={(e) => setMinDiv(e.target.value)}
-                  placeholder="–"
-                  className="w-16 rounded-md bg-zinc-900 ring-1 ring-zinc-800 px-2 py-1.5 text-zinc-100 text-right"
-                />
-                %
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" checked={above200} onChange={(e) => setAbove200(e.target.checked)} className="accent-emerald-500" />
-                über 200-Tage-Linie
-              </label>
-              <label className="flex items-center gap-1.5 cursor-pointer" title="MSCI World, MSCI EM, S&P 500 als zusätzliche Vergleichsspalten einblenden">
-                <input
-                  type="checkbox"
-                  checked={showWorldIndices}
-                  onChange={(e) => setShowWorldIndices(e.target.checked)}
-                  className="accent-emerald-500"
-                />
-                Welt-Indizes anzeigen
-              </label>
-              {(sector !== 'ALL' || country !== 'ALL' || minPerf || maxPE || minDiv || above200 || minCapBn !== 2 || search || showWorldIndices) && (
-                <button
-                  onClick={() => {
-                    setSector('ALL'); setCountry('ALL'); setMinPerf(''); setMaxPE(''); setMinDiv(''); setAbove200(false); setMinCapBn(2); setSearch(''); setShowWorldIndices(false)
-                  }}
-                  className="text-zinc-500 hover:text-zinc-300 underline"
-                >
-                  zurücksetzen
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -759,10 +753,10 @@ export default function App() {
                 </button>
               </div>
             )}
-            <div className="overflow-x-auto rounded-xl ring-1 ring-zinc-800 [overflow-anchor:none]">
+            <div className="overflow-x-auto rounded-2xl ring-1 ring-white/5 [overflow-anchor:none]">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-zinc-900 text-[10px] uppercase tracking-wide text-zinc-600">
+                <tr className="hidden bg-zinc-900 text-[10px] uppercase tracking-wide text-zinc-600 md:table-row">
                   <th className="sticky left-0 z-20 bg-zinc-900 w-8"></th>
                   <th className="sticky left-8 z-20 bg-zinc-900 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)]"></th>
                   <th colSpan={3}></th>
@@ -786,20 +780,19 @@ export default function App() {
                       Vergleich
                     </th>
                   )}
-                  <th colSpan={3 + (view === 'watch' ? 1 : 0)}></th>
                 </tr>
                 <tr className="bg-zinc-900 text-zinc-400 text-left">
                   <th className="sticky left-0 z-20 bg-zinc-900 px-2 py-2.5 w-8"></th>
                   <Th label="Aktie" k="name" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} sticky />
-                  <th className="px-2 py-2.5">Verlauf {period === 'perf3m' ? '3M' : period === 'perf6m' ? '6M' : '1J'}</th>
-                  <Th label="Diff. 1T" k="diff1d" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right />
-                  <Th label="Kurs" k="price" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right />
-                  <Th label="3M" k="perf3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} />
-                  <Th label="6M" k="perf6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} />
-                  <Th label="1J" k="perf12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} />
-                  <Th label="3M" k="consistency3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} title={consistencyTooltip('3 Monate')} />
-                  <Th label="6M" k="consistency6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} title={consistencyTooltip('6 Monate')} />
-                  <Th label="1J" k="consistency12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} title={consistencyTooltip('1 Jahr')} />
+                  <th className="whitespace-nowrap px-2 py-2.5">Verlauf<span className="hidden sm:inline"> {period === 'perf3m' ? '3M' : period === 'perf6m' ? '6M' : '1J'}</span></th>
+                  <Th label="Diff. 1T" k="diff1d" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right className="hidden md:table-cell" />
+                  <Th label="Kurs" k="price" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right className="hidden sm:table-cell" />
+                  <Th label="3M" k="perf3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} className={colVis(period === 'perf3m')} />
+                  <Th label="6M" k="perf6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} className={colVis(period === 'perf6m')} />
+                  <Th label="1J" k="perf12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} className={colVis(period === 'perf12m')} />
+                  <Th label={<><span className="md:hidden">K </span>3M</>} k="consistency3m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf3m'} title={consistencyTooltip('3 Monate')} className={colVis(period === 'perf3m')} />
+                  <Th label={<><span className="md:hidden">K </span>6M</>} k="consistency6m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf6m'} title={consistencyTooltip('6 Monate')} className={colVis(period === 'perf6m')} />
+                  <Th label={<><span className="md:hidden">K </span>1J</>} k="consistency12m" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right emphasize={period === 'perf12m'} title={consistencyTooltip('1 Jahr')} className={colVis(period === 'perf12m')} />
                   {tableBenchmarks.map((b) => (
                     <Th
                       key={b.ticker}
@@ -809,11 +802,12 @@ export default function App() {
                       asc={sortAsc}
                       onSort={toggleSort}
                       right
+                      className="hidden md:table-cell"
                     />
                   ))}
-                  <th className="px-2 py-2.5">Region</th>
-                  <Th label="Sektor" k="sector" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} />
-                  <Th label="Marktkap" k="marketCapEUR" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right />
+                  <th className="hidden px-2 py-2.5 lg:table-cell">Region</th>
+                  <Th label="Sektor" k="sector" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} className="hidden lg:table-cell" />
+                  <Th label="Marktkap" k="marketCapEUR" sortKey={effectiveSortKey} asc={sortAsc} onSort={toggleSort} right className="hidden md:table-cell" />
                   {view === 'watch' && <th className="px-2 py-2.5">Notiz</th>}
                 </tr>
               </thead>
@@ -878,8 +872,9 @@ function Th({
   emphasize = false,
   sticky = false,
   title,
+  className = '',
 }: {
-  label: string
+  label: ReactNode
   k: SortKey
   sortKey: SortKey
   asc: boolean
@@ -888,13 +883,14 @@ function Th({
   emphasize?: boolean
   sticky?: boolean
   title?: string
+  className?: string
 }) {
   const active = sortKey === k
   return (
     <th
       className={`px-2 py-2.5 cursor-pointer select-none hover:text-zinc-200 whitespace-nowrap ${right ? 'text-right' : ''} ${
         emphasize ? 'text-zinc-100' : ''
-      } ${sticky ? 'sticky left-8 z-20 bg-zinc-900 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)]' : ''}`}
+      } ${sticky ? 'sticky left-8 z-20 bg-zinc-900 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)]' : ''} ${className}`}
       onClick={() => onSort(k)}
       title={title}
     >
@@ -968,10 +964,10 @@ function Row({
           {watched ? '★' : '☆'}
         </button>
       </td>
-      <td className="sticky left-8 z-10 max-w-[150px] border-r border-zinc-800/70 bg-zinc-950 px-2 py-2 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)] group-hover:bg-zinc-900">
+      <td className="sticky left-8 z-10 max-w-[104px] border-r sm:max-w-[150px] border-zinc-800/70 bg-zinc-950 px-2 py-2 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)] group-hover:bg-zinc-900">
         <div className="truncate font-medium text-zinc-100" title={stock.name}>
           <span className="mr-1 font-normal text-zinc-600">{rank}.</span>
-          {stock.name}
+          {shortName(stock.name)}
           {isNew && (
             <span className="ml-1.5 rounded bg-emerald-500/15 px-1 py-0.5 text-[10px] font-semibold text-emerald-300 align-middle" title="Neu in den Top 20 seit deinem letzten Besuch">
               NEU
@@ -1001,7 +997,7 @@ function Row({
       <td className="px-2 py-2">
         <Sparkline history={stock.history} months={months} />
       </td>
-      <td className="px-2 py-2 text-right tabular-nums">
+      <td className="hidden px-2 py-2 text-right tabular-nums md:table-cell">
         {diff ? (
           <>
             <div className={`font-medium ${perfClass(diff.pct)}`}>
@@ -1013,23 +1009,23 @@ function Row({
           <span className="text-zinc-600">–</span>
         )}
       </td>
-      <td className="px-2 py-2 text-right tabular-nums text-zinc-300">
+      <td className="hidden px-2 py-2 text-right tabular-nums text-zinc-300 sm:table-cell">
         {stock.price.toLocaleString('de-DE', { maximumFractionDigits: 2 })}
         <span className="text-zinc-500 text-xs ml-1">€</span>
       </td>
-      <td className={`px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf3m)}`}>
+      <td className={`whitespace-nowrap px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf3m)} ${colVis(months === 3)}`}>
         {formatPerf(stock.perf3m)}
       </td>
-      <td className={`px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf6m)}`}>
+      <td className={`whitespace-nowrap px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf6m)} ${colVis(months === 6)}`}>
         {formatPerf(stock.perf6m)}
       </td>
-      <td className={`px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf12m)}`}>
+      <td className={`whitespace-nowrap px-2 py-2 text-right tabular-nums font-medium ${perfClass(stock.perf12m)} ${colVis(months === 12)}`}>
         {formatPerf(stock.perf12m)}
       </td>
       {[consistency3m, consistency6m, consistency12m].map((c, i) => (
         <td
           key={i}
-          className="px-2 py-2 text-right tabular-nums"
+          className={`px-2 py-2 text-right tabular-nums ${colVis(months === [3, 6, 12][i])}`}
           title={
             c
               ? `R² ${c.r2?.toFixed(2) ?? '–'} · Positive Wochen ${c.positiveWeeksPct?.toFixed(0) ?? '–'}% · Max Drawdown ${c.maxDrawdownPct?.toFixed(1) ?? '–'}%`
@@ -1046,20 +1042,20 @@ function Row({
       {benchmarks.map((b) => {
         const o = outperf(stock, b.ticker)
         return (
-          <td key={b.ticker} className={`px-2 py-2 text-right tabular-nums ${perfClass(o)}`}>
+          <td key={b.ticker} className={`hidden px-2 py-2 text-right tabular-nums md:table-cell ${perfClass(o)}`}>
             {formatPerf(o)}
           </td>
         )
       })}
-      <td className="px-2 py-2">
+      <td className="hidden px-2 py-2 lg:table-cell">
         <span className={`inline-block rounded px-1.5 py-0.5 text-xs font-medium ${REGION_BADGE[stock.region]}`}>
           {stock.region}
         </span>
       </td>
-      <td className="max-w-[70px] truncate px-2 py-2 text-xs text-zinc-400" title={stock.sector}>
+      <td className="hidden max-w-[70px] truncate px-2 py-2 text-xs text-zinc-400 lg:table-cell" title={stock.sector}>
         {stock.sector}
       </td>
-      <td className="px-2 py-2 text-right tabular-nums text-zinc-300">{formatMarketCap(stock.marketCapEUR)}</td>
+      <td className="hidden px-2 py-2 text-right tabular-nums text-zinc-300 md:table-cell">{formatMarketCap(stock.marketCapEUR)}</td>
       {entry && (
         <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
           <input

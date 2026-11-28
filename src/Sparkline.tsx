@@ -22,7 +22,7 @@ export default function Sparkline({ history, months }: { history: [string, numbe
   const stroke = rising ? 'var(--color-emerald-400)' : 'var(--color-red-400)'
 
   return (
-    <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block" aria-hidden>
+    <svg width={WIDTH} height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="block h-auto w-12 sm:w-24" aria-hidden>
       <path d={path} fill="none" stroke={stroke} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )

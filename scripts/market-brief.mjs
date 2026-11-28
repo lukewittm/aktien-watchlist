@@ -271,6 +271,7 @@ LESER: Privatanleger in Deutschland (rechnet in Euro), kein Finanzprofi. Schreib
 
 REGELN
 - Nutze AUSSCHLIESSLICH die Daten im Block DATEN. Erfinde keine Ereignisse, Zahlen, Namen oder Zusammenhänge. Jede Zahl im Text muss in DATEN vorkommen; sie werden automatisch geprüft, Sätze mit nicht auffindbaren Zahlen werden gelöscht.
+- Zeitbezüge: Der Zeitraum steht fest (siehe oben). Die Spalten der anderen Zeiträume in DATEN sind nur Kontext. Schreibe NIE "Vormonat", "Vorwoche" oder "Vorjahr", wenn nicht tatsächlich ein davorliegender Kalenderzeitraum gemeint und in DATEN belegt ist. Wer im Wochenüberblick den Monatsverlauf erwähnt, sagt "im Monatsverlauf" oder "in den Wochen davor" und nennt die Zahl; wer im Tagesüberblick die Woche erwähnt, sagt "in der Woche". Schreibe nichts über Entwicklungen vor dem Zeitraum, die nicht aus den Kontext-Spalten ablesbar sind.
 - Beschreibe zuerst, was im Zeitraum passiert ist (Indizes, Zinsen, VIX, betroffene Sektoren/Regionen/Branchen, Breite der Bewegung). Nenne konkrete Zahlen aus den Daten.
 - Trenne in jedem Highlight strikt zwischen Beobachtung (was zeigen die Zahlen) und Begründung (was sagen die Schlagzeilen dazu).
 - Begründungen nur, wenn eine der Schlagzeilen sie stützt; gib deren Nummer(n) in "news" an und formuliere vorsichtig ("laut Schlagzeile …", "möglicherweise im Zusammenhang mit …"). Bevorzuge Schlagzeilen aus dem Zeitraum; ältere gelten nur als Hintergrund und müssen als solche erkennbar sein. Gib in "stuetzung" an, wie gut die Schlagzeilen die Begründung tragen: "direkt" = eine Schlagzeile nennt die Bewegung oder ihren Auslöser ausdrücklich; "indirekt" = eine Schlagzeile passt nur thematisch, nennt aber keinen Zusammenhang; "keine" = keine passende Schlagzeile, dann schreibe in der Begründung ausdrücklich, dass die Ursache aus den Daten nicht erkennbar ist.
@@ -343,13 +344,17 @@ const resolveNews = (arr, max) =>
     .slice(0, max)
     .map((i) => ({ t: headlines[i].t, u: headlines[i].u, s: sourceName[headlines[i].s] ?? headlines[i].s }))
 
+// Zeitbezüge außerhalb des Zeitraums (z. B. "Vormonat") sind aus den Daten nicht belegbar: betroffene Sätze entfallen
+const BAD_TIME = /Vormonat|Vorwoche|Vorjahr/i
+const dropBadTime = (t) => splitSentences(t).filter((x) => !BAD_TIME.test(x)).join(' ')
+
 function validate(text, { allowed, spotlight, weekly }) {
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) throw new Error('kein JSON gefunden')
   const j = JSON.parse(m[0])
   const removedInfo = []
 
-  const sum = factCheckText(clip(j.summary, 420), allowed)
+  const sum = factCheckText(dropBadTime(clip(j.summary, 420)), allowed)
   const summary = sum.text
   if (sum.removed) removedInfo.push(`${sum.removed} Satz/Sätze im Gesamtbild`)
   if (summary.length < 40) throw new Error('summary fehlt oder nach Faktencheck zu kurz')
@@ -359,8 +364,8 @@ function validate(text, { allowed, spotlight, weekly }) {
     .slice(0, 4)
     .map((h) => ({
       title: clip(h?.title, 70),
-      beobachtung: clip(h?.beobachtung, 260),
-      begruendung: clip(h?.begruendung, 260),
+      beobachtung: dropBadTime(clip(h?.beobachtung, 260)),
+      begruendung: dropBadTime(clip(h?.begruendung, 260)),
       hintergrund: clip(h?.hintergrund, 280),
       stuetzung: ['direkt', 'indirekt', 'keine'].includes(h?.stuetzung) ? h.stuetzung : 'keine',
       news: resolveNews(h?.news, 2),

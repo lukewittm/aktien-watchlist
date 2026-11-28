@@ -18,6 +18,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: pages
@@ -40,6 +41,12 @@ jobs:
       # degradierte Daten lieferte (z.B. Yahoo-Ausfall). Bei Abbruch deployt der
       # Workflow nicht neu – die zuletzt erfolgreiche Version bleibt live.
       - run: npm run validate
+      # Hält den Cron am Leben: GitHub deaktiviert geplante Workflows nach 60 Tagen ohne
+      # Repo-Aktivität (disabled_inactivity). Das Re-Enable per API setzt diesen Timer zurück.
+      - run: gh workflow enable "${{ github.workflow }}" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

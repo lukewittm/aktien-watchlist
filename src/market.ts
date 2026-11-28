@@ -181,3 +181,20 @@ export function notableDays(series: MarketSeries[], thresholdPct = 1.5, days = 9
     .slice(0, max)
     .map(([date, moves]) => ({ date, moves }))
 }
+
+export interface MarketBrief {
+  generatedAt: string
+  dataDate: string
+  summary: string
+  highlights: { title: string; text: string; news: { t: string; u: string; s: string }[] }[]
+}
+
+let briefCache: Promise<MarketBrief | null> | null = null
+
+/** Automatisch erzeugter Überblick (optional; fehlt, wenn der Workflow ihn nicht erzeugen konnte). */
+export function loadBrief(): Promise<MarketBrief | null> {
+  briefCache ??= fetch(`${import.meta.env.BASE_URL}data/market-brief.json`, { cache: 'no-cache' })
+    .then((r) => (r.ok ? (r.json() as Promise<MarketBrief>) : null))
+    .catch(() => null)
+  return briefCache
+}

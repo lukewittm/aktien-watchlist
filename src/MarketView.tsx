@@ -6,12 +6,14 @@ import {
   byCountry,
   byIndustry,
   groupBy,
+  loadBrief,
   loadMarket,
   notableDays,
   periodChange,
   PERIOD_LABEL,
   stockMoves,
   type GroupStat,
+  type MarketBrief,
   type MarketFile,
   type MarketPeriod,
   type MarketSeries,
@@ -114,11 +116,13 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   const [period, setPeriod] = useState<MarketPeriod>('1W')
   const [feed, setFeed] = useState('all')
   const [newsAll, setNewsAll] = useState(false)
+  const [brief, setBrief] = useState<MarketBrief | null>(null)
 
   useEffect(() => {
     let cancelled = false
     loadMarket().then((m) => !cancelled && setMarket(m))
     loadFundamentals().then((f) => !cancelled && setFunds(f?.stocks ?? null))
+    loadBrief().then((b) => !cancelled && setBrief(b))
     return () => {
       cancelled = true
     }
@@ -137,6 +141,8 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   const ranked = useMemo(() => [...moves].sort((a, b) => a.pct - b.pct), [moves])
   const losers = ranked.slice(0, 8)
   const winners = ranked.slice(-8).reverse()
+  // Nur anzeigen, wenn nicht älter als 5 Tage (sonst würde ein veralteter Text neue Zahlen kommentieren)
+  const briefFresh = useMemo(() => !!brief && Date.now() - new Date(brief.generatedAt).getTime() < 5 * 864e5, [brief])
   const days = useMemo(() => (market ? notableDays(market.series) : []), [market])
 
   const news = useMemo(
@@ -182,6 +188,43 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
           {market && ` · Marktdaten Stand ${new Date(market.fetchedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`}
         </p>
       </div>
+
+      {briefFresh && brief && (
+        <section className="rounded-xl bg-zinc-900/60 ring-1 ring-zinc-800 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-zinc-200">Wochenüberblick</h2>
+            <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">automatisch erzeugt</span>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-300">{brief.summary}</p>
+          {brief.highlights.length > 0 && (
+            <ul className="mt-3 space-y-2.5">
+              {brief.highlights.map((h) => (
+                <li key={h.title}>
+                  <div className="text-sm font-medium text-zinc-200">{h.title}</div>
+                  <p className="text-sm text-zinc-400">{h.text}</p>
+                  {h.news.length > 0 && (
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Quelle:{' '}
+                      {h.news.map((n, i) => (
+                        <span key={n.u}>
+                          {i > 0 && ' · '}
+                          <a href={n.u} target="_blank" rel="noreferrer noopener" className="underline hover:text-zinc-300">
+                            {n.s}
+                          </a>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-zinc-600">
+            Von Claude aus den hier gezeigten Zahlen und Schlagzeilen formuliert (Stand {new Date(brief.dataDate + 'T00:00:00').toLocaleDateString('de-DE')}).
+            Ursachen sind Vermutungen und können falsch sein, keine Anlageberatung.
+          </p>
+        </section>
+      )}
 
       {market ? (
         <section>

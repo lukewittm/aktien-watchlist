@@ -41,6 +41,11 @@ jobs:
       # degradierte Daten lieferte (z.B. Yahoo-Ausfall). Bei Abbruch deployt der
       # Workflow nicht neu – die zuletzt erfolgreiche Version bleibt live.
       - run: npm run validate
+      # Marktdaten für den "Markt"-Tab (Indizes, Zinsen, Schlagzeilen): klein und schnell, daher
+      # bei jedem Lauf frisch. Fehlschlag soll den Deploy nicht verhindern – der Tab zeigt dann
+      # einen Hinweis statt der Marktdaten.
+      - run: npm run fetch:market
+        continue-on-error: true
       # Hält den Cron am Leben: GitHub deaktiviert geplante Workflows nach 60 Tagen ohne
       # Repo-Aktivität (disabled_inactivity). Das Re-Enable per API setzt diesen Timer zurück.
       - run: gh workflow enable "${{ github.workflow }}" || true

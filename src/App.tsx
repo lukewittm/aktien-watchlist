@@ -6,6 +6,8 @@ import { getFmpKey, setFmpKey } from './isin'
 import { hydrate, type RawPricesFile } from './hydrate'
 import { computeConsistency, percentileRank, type Consistency } from './consistency'
 import { getNewcomers, rememberTop } from './newInTop'
+import { countryCodeOf, countryOf, HIGH_INFLATION_COUNTRY_CODES } from './country'
+import MarketView from './MarketView'
 import type { Benchmark, PricesFile, Region, Stock } from './types'
 
 type PerfKey = 'perf3m' | 'perf6m' | 'perf12m'
@@ -25,7 +27,7 @@ type SortKey =
   | `o:${string}`
 type RankMode = 'perf' | 'combined'
 type RegionFilter = Region | 'ALL'
-type View = 'top' | 'watch'
+type View = 'top' | 'watch' | 'market'
 
 const REGION_LABELS: Record<RegionFilter, string> = {
   ALL: 'Alle',
@@ -82,59 +84,6 @@ function dailyDiff(history: [string, number][]): { abs: number; pct: number } | 
   return { abs: last - prev, pct: (last / prev - 1) * 100 }
 }
 
-// Land direkt aus dem Yahoo-Börsenkürzel ableiten (kein eigenes Datenfeld nötig).
-// Deckt nur Suffixe ab, die im Universum tatsächlich vorkommen (s. curated.mjs/build-universe.mjs).
-const COUNTRY_BY_SUFFIX: Record<string, string> = {
-  '.DE': 'Deutschland',
-  '.PA': 'Frankreich',
-  '.L': 'Großbritannien',
-  '.AS': 'Niederlande',
-  '.MC': 'Spanien',
-  '.MI': 'Italien',
-  '.BR': 'Belgien',
-  '.HE': 'Finnland',
-  '.ST': 'Schweden',
-  '.SW': 'Schweiz',
-  '.CO': 'Dänemark',
-  '.OL': 'Norwegen',
-  '.VI': 'Österreich',
-  '.LS': 'Portugal',
-  '.T': 'Japan',
-  '.KS': 'Südkorea',
-  '.TW': 'Taiwan',
-  '.HK': 'Hongkong/China',
-  '.NS': 'Indien',
-  '.SA': 'Brasilien',
-  '.WA': 'Polen',
-  '.AT': 'Griechenland',
-  '.BK': 'Thailand',
-  '.IS': 'Türkei',
-}
-
-function countryOf(ticker: string): string {
-  const m = ticker.match(/\.[A-Z]+$/)
-  return (m && COUNTRY_BY_SUFFIX[m[0]]) || 'USA'
-}
-
-// Kurzkürzel fürs Tabellen-Layout (Text statt Flaggen-Emoji, da Emoji-Flaggen z.B. auf
-// Windows oft nur als Buchstaben-Code statt Grafik dargestellt werden).
-const COUNTRY_CODE_BY_SUFFIX: Record<string, string> = {
-  '.DE': 'DE', '.PA': 'FR', '.L': 'GB', '.AS': 'NL', '.MC': 'ES', '.MI': 'IT',
-  '.BR': 'BE', '.HE': 'FI', '.ST': 'SE', '.SW': 'CH', '.CO': 'DK', '.OL': 'NO',
-  '.VI': 'AT', '.LS': 'PT', '.T': 'JP', '.KS': 'KR', '.TW': 'TW', '.HK': 'HK',
-  '.NS': 'IN', '.SA': 'BR', '.WA': 'PL', '.AT': 'GR', '.BK': 'TH', '.IS': 'TR',
-}
-
-function countryCodeOf(ticker: string): string {
-  const m = ticker.match(/\.[A-Z]+$/)
-  return (m && COUNTRY_CODE_BY_SUFFIX[m[0]]) || 'US'
-}
-
-// Länder mit strukturell hoher Inlandsinflation: ein Teil der Landeswährungs-Kursgewinne
-// gleicht dort nur Kaufkraftverlust aus, statt echte fundamentale Wertsteigerung zu sein.
-// In EUR umgerechnet (wie hier überall) bleibt die Rendite für dich real – der Hinweis
-// beugt nur Fehlinterpretation der auffällig hohen Prozentzahlen vor.
-const HIGH_INFLATION_COUNTRY_CODES = new Set(['TR'])
 
 interface RefreshStatus {
   running: boolean
@@ -478,13 +427,13 @@ export default function App() {
         <header className="mb-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              {view === 'top' ? 'Top-Performer' : 'Meine Watchlist'}
+              {view === 'top' ? 'Top-Performer' : view === 'watch' ? 'Meine Watchlist' : 'Markt'}
             </h1>
-            <div className="flex items-center gap-2">
-              <div className="flex rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex max-w-full flex-wrap rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800">
                 <button
                   onClick={() => setView('top')}
-                  className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1.5 text-sm rounded-md whitespace-nowrap transition-colors ${
                     view === 'top' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -492,11 +441,19 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => setView('watch')}
-                  className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+                  className={`px-2.5 sm:px-3 py-1.5 text-sm rounded-md whitespace-nowrap transition-colors ${
                     view === 'watch' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   ★ Watchlist ({watchlist.length})
+                </button>
+                <button
+                  onClick={() => setView('market')}
+                  className={`px-2.5 sm:px-3 py-1.5 text-sm rounded-md whitespace-nowrap transition-colors ${
+                    view === 'market' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  Markt
                 </button>
               </div>
               <button
@@ -510,10 +467,12 @@ export default function App() {
             </div>
           </div>
           <p className="text-sm text-zinc-400 mt-1">
-            {data
+            {view === 'market'
+              ? 'Marktlage: Indizes, Zinsen, betroffene Sektoren und aktuelle Schlagzeilen'
+              : data
               ? `${rows.length} ${view === 'watch' ? 'Aktien auf der Watchlist' : `von ${data.stockCount} Aktien`} · Stand ${new Date(data.fetchedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`
               : 'Lade Kursdaten …'}
-            {data && data.failedTickers.length > 0 && (
+            {view !== 'market' && data && data.failedTickers.length > 0 && (
               <span className="text-amber-400"> · {data.failedTickers.length} Ticker ohne Daten</span>
             )}
           </p>
@@ -588,6 +547,10 @@ export default function App() {
           )}
         </header>
 
+        {view === 'market' ? (
+          <MarketView stocks={data?.stocks ?? []} onSelect={setSelected} />
+        ) : (
+          <>
         <div className="rounded-xl ring-1 ring-zinc-800 bg-zinc-900/40 p-3 mb-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-48">
@@ -884,6 +847,8 @@ export default function App() {
           <p className="text-sm text-amber-400 mt-3">
             Ohne aktuelle Kursdaten (nicht mehr im Universum): {missingWatched.map((e) => e.ticker).join(', ')}
           </p>
+        )}
+          </>
         )}
       </div>
 

@@ -136,7 +136,7 @@ export default function App() {
   const [view, setView] = useState<View>('top')
   const [region, setRegion] = useState<RegionFilter>('ALL')
   const [period, setPeriod] = useState<PerfKey>('perf3m')
-  const [rankMode, setRankMode] = useState<RankMode>('perf')
+  const [rankMode, setRankMode] = useState<RankMode>('combined')
   const [sortKey, setSortKey] = useState<SortKey | null>(null)
   const [sortAsc, setSortAsc] = useState(false)
   const [selected, setSelected] = useState<Stock | null>(null)

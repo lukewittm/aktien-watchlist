@@ -146,6 +146,9 @@ function DivergingList({ rows }: { rows: Row[] }) {
   )
 }
 
+/** Schutz für bereits erzeugte Überblicke: interne Schlagzeilen-Nummern ("Schlagzeile 13") ausblenden */
+const tidy = (t: string) => t.replace(/Schlagzeilen?\s+(?:Nr\.\s*)?\d+(?:\s*(?:,|und|\/)\s*\d+)*/g, 'Schlagzeile')
+
 const SUPPORT: Record<BriefContent['highlights'][number]['stuetzung'], { label: string; cls: string; hint: string }> = {
   direkt: { label: 'laut News', cls: 'bg-emerald-500/15 text-emerald-300', hint: 'Eine Schlagzeile nennt die Bewegung oder ihren Auslöser ausdrücklich' },
   indirekt: { label: 'thematisch', cls: 'bg-amber-400/15 text-amber-300', hint: 'Eine Schlagzeile passt zum Thema, nennt aber keinen Zusammenhang' },
@@ -162,7 +165,7 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
           KI
         </span>
       </div>
-      <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-zinc-100">{content.summary}</p>
+      <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-zinc-100">{tidy(content.summary)}</p>
       {content.highlights.length > 0 && (
         <ul className="mt-3 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
           {content.highlights.map((h, i) => {
@@ -187,8 +190,8 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
                 </button>
                 {isOpen && (
                   <div className="space-y-1.5 pb-3 text-sm">
-                    <p className="text-zinc-300">{h.beobachtung}</p>
-                    <p className="text-zinc-400">{h.begruendung}</p>
+                    <p className="text-zinc-300">{tidy(h.beobachtung)}</p>
+                    <p className="text-zinc-400">{tidy(h.begruendung)}</p>
                     {h.hintergrund && (
                       <p className="text-xs leading-relaxed text-zinc-500">
                         <span className="mr-1 font-medium text-zinc-400">Einfach erklärt:</span>

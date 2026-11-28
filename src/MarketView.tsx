@@ -11,9 +11,12 @@ import {
   loadMarket,
   notableDays,
   periodChange,
-  PERIOD_LABEL,
+  PERIOD_BRIEF_TITLE,
+  PERIOD_NAME,
+  periodWindow,
   stockMoves,
   type GroupStat,
+  type BriefContent,
   type MarketBrief,
   type MarketFile,
   type MarketPeriod,
@@ -139,26 +142,26 @@ function DivergingList({ rows }: { rows: Row[] }) {
   )
 }
 
-const SUPPORT: Record<MarketBrief['highlights'][number]['stuetzung'], { label: string; cls: string; hint: string }> = {
+const SUPPORT: Record<BriefContent['highlights'][number]['stuetzung'], { label: string; cls: string; hint: string }> = {
   direkt: { label: 'laut News', cls: 'bg-emerald-500/15 text-emerald-300', hint: 'Eine Schlagzeile nennt die Bewegung oder ihren Auslöser ausdrücklich' },
   indirekt: { label: 'thematisch', cls: 'bg-amber-400/15 text-amber-300', hint: 'Eine Schlagzeile passt zum Thema, nennt aber keinen Zusammenhang' },
   keine: { label: 'unklar', cls: 'bg-zinc-800 text-zinc-400', hint: 'Keine passende Schlagzeile, Ursache aus den Daten nicht erkennbar' },
 }
 
-function BriefCard({ brief }: { brief: MarketBrief }) {
+function BriefCard({ title, content, dataDate }: { title: string; content: BriefContent; dataDate: string }) {
   const [open, setOpen] = useState<number | null>(null)
   return (
     <section className={`${CARD} bg-gradient-to-b from-zinc-900 to-zinc-900/40 p-4`}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className={LABEL}>Wochenüberblick</h2>
+        <h2 className={LABEL}>{title}</h2>
         <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium text-violet-300" title="Von Claude aus den Zahlen und Schlagzeilen erzeugt, kann Fehler enthalten">
           KI
         </span>
       </div>
-      <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-zinc-100">{brief.summary}</p>
-      {brief.highlights.length > 0 && (
+      <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-zinc-100">{content.summary}</p>
+      {content.highlights.length > 0 && (
         <ul className="mt-3 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
-          {brief.highlights.map((h, i) => {
+          {content.highlights.map((h, i) => {
             const sup = SUPPORT[h.stuetzung]
             const isOpen = open === i
             return (
@@ -202,7 +205,7 @@ function BriefCard({ brief }: { brief: MarketBrief }) {
         </ul>
       )}
       <p className="mt-2 text-[11px] text-zinc-600">
-        Von Claude formuliert (Stand {new Date(brief.dataDate + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}), Ursachen sind Vermutungen. Keine Anlageberatung.
+        Von Claude formuliert (Stand {new Date(dataDate + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}), Ursachen sind Vermutungen. Keine Anlageberatung.
       </p>
     </section>
   )
@@ -241,11 +244,27 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   const ranked = useMemo(() => [...moves].sort((a, b) => a.pct - b.pct), [moves])
   const losers = ranked.slice(0, SIDE_ROWS)
   const winners = ranked.slice(-SIDE_ROWS).reverse()
-  const days = useMemo(() => (market ? notableDays(market.series, 1.5, 90, 4) : []), [market])
+  // Konkreter Zeitraum (von -> bis), orientiert am S&P 500 als Referenz für Handelstage
+  const win = useMemo(() => {
+    const ref = market?.series.find((s) => s.symbol === '^GSPC')
+    return ref ? periodWindow(ref.history, period) : null
+  }, [market, period])
+  const rangeText = useMemo(() => {
+    if (!win) return ''
+    const f = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
+    return period === '1T' ? `${f(win.to)} gegenüber ${f(win.from)}` : `${f(win.from)} → ${f(win.to)}`
+  }, [win, period])
+  const days = useMemo(() => (market && win ? notableDays(market.series, win.from, 1.5, 4) : []), [market, win])
   // Veralteten Text nicht neben neuen Zahlen zeigen
   const briefFresh = useMemo(() => !!brief && Date.now() - new Date(brief.generatedAt).getTime() < 5 * 864e5, [brief])
 
-  const news = useMemo(() => (market?.news ?? []).filter((n) => feed === 'all' || n.s === feed), [market, feed])
+  // Schlagzeilen des gewählten Zeitraums; gibt es dort keine (RSS reicht nur wenige Tage zurück), die neuesten
+  const periodNews = useMemo(() => {
+    const all = market?.news ?? []
+    const inWindow = win ? all.filter((n) => n.d.slice(0, 10) >= win.from) : all
+    return { items: inWindow.length > 0 ? inWindow : all, fallback: inWindow.length === 0 && all.length > 0 }
+  }, [market, win])
+  const news = useMemo(() => periodNews.items.filter((n) => feed === 'all' || n.s === feed), [periodNews, feed])
   const feedName = (id: string) => market?.feeds.find((f) => f.id === id)?.name ?? id
 
   const kpis = market ? KPI.map((sym) => market.series.find((s) => s.symbol === sym)).filter((s): s is MarketSeries => !!s) : []
@@ -274,14 +293,14 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
             <button
               key={p}
               onClick={() => setPeriod(p)}
-              className={`rounded-md px-3 py-1 text-sm transition-colors ${period === p ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
+              className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm transition-colors sm:px-3 ${period === p ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
             >
-              {p}
+              {PERIOD_NAME[p]}
             </button>
           ))}
         </div>
-        <span className="text-xs text-zinc-500" title={market ? `Marktdaten Stand ${new Date(market.fetchedAt).toLocaleString('de-DE')}` : undefined}>
-          {PERIOD_LABEL[period]}
+        <span className="text-right text-xs text-zinc-500" title={market ? `Marktdaten Stand ${new Date(market.fetchedAt).toLocaleString('de-DE')}` : undefined}>
+          {rangeText}
         </span>
       </div>
 
@@ -321,7 +340,9 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
         </p>
       )}
 
-      {briefFresh && brief && <BriefCard brief={brief} />}
+      {briefFresh && brief && period !== '3M' && brief.briefs[period] && (
+        <BriefCard key={period} title={PERIOD_BRIEF_TITLE[period]} content={brief.briefs[period]!} dataDate={brief.dataDate} />
+      )}
 
       {breadth && (
         <section className={`${CARD} p-4`}>
@@ -412,13 +433,14 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
         </section>
       )}
 
-      {market && market.news.length > 0 && (
+      {market && periodNews.items.length > 0 && (
         <section className={`${CARD} p-4`}>
           <h2 className={LABEL} title="Nur Titel mit Link zur Quelle. Eine Schlagzeile ist keine gesicherte Erklärung für eine Kursbewegung.">
             Schlagzeilen
           </h2>
+          {periodNews.fallback && <p className="mt-1 text-[11px] text-zinc-600">Keine Schlagzeilen im Zeitraum, hier die neuesten.</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {[{ id: 'all', name: 'Alle' }, ...market.feeds.filter((f) => market.news.some((n) => n.s === f.id))].map((f) => (
+            {[{ id: 'all', name: 'Alle' }, ...market.feeds.filter((f) => periodNews.items.some((n) => n.s === f.id))].map((f) => (
               <button
                 key={f.id}
                 onClick={() => {

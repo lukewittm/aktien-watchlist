@@ -5,11 +5,14 @@ import type { Fundamentals } from './fundamentals'
 import type { Stock } from './types'
 
 export type MarketPeriod = '1T' | '1W' | '1M' | '3M'
-export const PERIOD_LABEL: Record<MarketPeriod, string> = {
-  '1T': 'letzter Handelstag',
-  '1W': 'letzte Woche',
-  '1M': 'letzter Monat',
-  '3M': 'letzte 3 Monate',
+/** Beschriftung der Zeitraum-Knöpfe */
+export const PERIOD_NAME: Record<MarketPeriod, string> = { '1T': 'Tag', '1W': 'Woche', '1M': 'Monat', '3M': '3 Mon.' }
+/** Überschrift des KI-Überblicks je Zeitraum */
+export const PERIOD_BRIEF_TITLE: Record<MarketPeriod, string> = {
+  '1T': 'Tagesüberblick',
+  '1W': 'Wochenüberblick',
+  '1M': 'Monatsüberblick',
+  '3M': 'Quartalsüberblick',
 }
 
 export interface MarketSeries {
@@ -70,6 +73,27 @@ function shiftMonths(iso: string, months: number): string {
   const d = new Date(iso + 'T00:00:00Z')
   d.setUTCMonth(d.getUTCMonth() - months)
   return d.toISOString().slice(0, 10)
+}
+
+/** Datum des letzten Kurses am oder vor dem Stichtag. */
+function dateOnOrBefore(history: [string, number][], iso: string): string | null {
+  let found: string | null = null
+  for (const [d] of history) {
+    if (d <= iso) found = d
+    else break
+  }
+  return found
+}
+
+/** Konkreter Zeitraum (von -> bis) einer Reihe, passend zu periodChange. */
+export function periodWindow(history: [string, number][], period: MarketPeriod): { from: string; to: string } | null {
+  if (history.length < 2) return null
+  const to = history[history.length - 1][0]
+  const from =
+    period === '1T'
+      ? history[history.length - 2][0]
+      : dateOnOrBefore(history, period === '1W' ? shiftDays(to, 7) : shiftMonths(to, period === '1M' ? 1 : 3))
+  return from ? { from, to } : null
 }
 
 /** Veränderung über den Zeitraum: abs (Punkte) und pct. null, wenn nicht berechenbar. */
@@ -159,16 +183,13 @@ export interface NotableDay {
 }
 
 /** Tage mit großen Indexbewegungen (S&P 500 / Nasdaq / Halbleiter), jüngste zuerst. */
-export function notableDays(series: MarketSeries[], thresholdPct = 1.5, days = 90, max = 10): NotableDay[] {
+export function notableDays(series: MarketSeries[], sinceIso: string, thresholdPct = 1.5, max = 10): NotableDay[] {
   const picks = series.filter((s) => ['^GSPC', '^IXIC', '^SOX'].includes(s.symbol))
   const byDate = new Map<string, { name: string; pct: number }[]>()
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - days)
-  const cutoffIso = cutoff.toISOString().slice(0, 10)
   for (const s of picks) {
     for (let i = 1; i < s.history.length; i++) {
       const [d, c] = s.history[i]
-      if (d < cutoffIso) continue
+      if (d <= sinceIso) continue
       const pct = (c / s.history[i - 1][1] - 1) * 100
       const arr = byDate.get(d) ?? []
       arr.push({ name: s.name, pct })
@@ -182,9 +203,9 @@ export function notableDays(series: MarketSeries[], thresholdPct = 1.5, days = 9
     .map(([date, moves]) => ({ date, moves }))
 }
 
-export interface MarketBrief {
-  generatedAt: string
-  dataDate: string
+export type BriefPeriod = '1T' | '1W' | '1M'
+
+export interface BriefContent {
   summary: string
   highlights: {
     title: string
@@ -198,12 +219,25 @@ export interface MarketBrief {
   }[]
 }
 
+export interface MarketBrief {
+  generatedAt: string
+  dataDate: string
+  /** je Zeitraum ein eigener Überblick (3M gibt es nicht) */
+  briefs: Partial<Record<BriefPeriod, BriefContent>>
+}
+
 let briefCache: Promise<MarketBrief | null> | null = null
 
 /** Automatisch erzeugter Überblick (optional; fehlt, wenn der Workflow ihn nicht erzeugen konnte). */
 export function loadBrief(): Promise<MarketBrief | null> {
   briefCache ??= fetch(`${import.meta.env.BASE_URL}data/market-brief.json`, { cache: 'no-cache' })
-    .then((r) => (r.ok ? (r.json() as Promise<MarketBrief>) : null))
+    .then(async (r) => {
+      if (!r.ok) return null
+      const j = await r.json()
+      // Älteres Format (ein einzelner Wochenüberblick) weiter lesbar halten
+      if (!j.briefs && j.summary) return { generatedAt: j.generatedAt, dataDate: j.dataDate, briefs: { '1W': { summary: j.summary, highlights: j.highlights ?? [] } } } as MarketBrief
+      return j as MarketBrief
+    })
     .catch(() => null)
   return briefCache
 }

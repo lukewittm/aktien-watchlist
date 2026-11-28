@@ -279,6 +279,9 @@ function pickBest(cands, quotes, region, expectCcy, expectSuffix) {
 function normName(name) {
   return name
     .toLowerCase()
+    // Punktierte Rechtsformen ("S.A.", "N.V.", "S.p.A.") vorab zusammenziehen, damit sie unten greifen
+    .replace(/\b([a-z])\.(?=[a-z]\b)/g, '$1')
+    .replace(/\.(?=\s|$)/g, '')
     .replace(/\b(inc|corp|corporation|co|ltd|plc|ag|se|sa|nv|spa|oyj|asa|group|holding|holdings|the|class [a-z]|reg|shs)\b/g, '')
     .replace(/[^a-z0-9]/g, '')
 }

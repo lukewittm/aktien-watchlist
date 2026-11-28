@@ -3,6 +3,7 @@ import { AreaSeries, ColorType, createChart, LineSeries, type ISeriesApi } from 
 import { fetchIsin, getCachedIsin } from './isin'
 import { computeConsistency } from './consistency'
 import { loadFundamentals, type Fundamentals } from './fundamentals'
+import PeerComparison from './PeerComparison'
 import type { Benchmark, Stock } from './types'
 
 type ChartPeriod = '1M' | '3M' | '6M' | '1J'
@@ -63,6 +64,8 @@ export default function StockDetail({
   onClose,
   watched,
   onToggleWatch,
+  allStocks,
+  onSelectStock,
 }: {
   stock: Stock
   benchmarks: Benchmark[]
@@ -70,6 +73,8 @@ export default function StockDetail({
   onClose: () => void
   watched: boolean
   onToggleWatch: () => void
+  allStocks: Stock[]
+  onSelectStock: (s: Stock) => void
 }) {
   const [period, setPeriod] = useState<ChartPeriod>('6M')
   const [mode, setMode] = useState<ChartMode>('price')
@@ -79,17 +84,24 @@ export default function StockDetail({
   const [copied, setCopied] = useState(false)
   const [fundamentals, setFundamentals] = useState<Record<string, Fundamentals> | null>(null)
   const [descOpen, setDescOpen] = useState(false)
+  const [fundLoaded, setFundLoaded] = useState(false)
+  const modalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let cancelled = false
     loadFundamentals().then((f) => {
-      if (!cancelled) setFundamentals(f?.stocks ?? null)
+      if (cancelled) return
+      setFundamentals(f?.stocks ?? null)
+      setFundLoaded(true)
     })
     return () => {
       cancelled = true
     }
   }, [])
-  useEffect(() => setDescOpen(false), [stock.ticker])
+  useEffect(() => {
+    setDescOpen(false)
+    modalRef.current?.scrollTo({ top: 0 })
+  }, [stock.ticker])
   const fund = fundamentals?.[stock.ticker]
 
   useEffect(() => {
@@ -252,6 +264,7 @@ export default function StockDetail({
       onClick={onClose}
     >
       <div
+        ref={modalRef}
         className="w-full max-w-3xl rounded-2xl bg-zinc-900 ring-1 ring-zinc-700/60 shadow-2xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -459,6 +472,16 @@ export default function StockDetail({
               Geschäftszahlen in {fund.c ?? 'Berichtswährung'}, nicht in EUR umgerechnet. Daten werden wöchentlich aktualisiert.
             </p>
           </section>
+        )}
+
+        {fundLoaded && (
+          <PeerComparison
+            key={stock.ticker}
+            stock={stock}
+            allStocks={allStocks}
+            fundamentals={fundamentals}
+            onSelect={onSelectStock}
+          />
         )}
       </div>
     </div>

@@ -895,6 +895,8 @@ export default function App() {
           onClose={() => setSelected(null)}
           watched={watchedTickers.has(selected.ticker)}
           onToggleWatch={() => toggleWatch(selected.ticker)}
+          allStocks={data?.stocks ?? []}
+          onSelectStock={setSelected}
         />
       )}
     </div>

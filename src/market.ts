@@ -213,6 +213,8 @@ export interface BriefContent {
     beobachtung: string
     /** was sagen die Schlagzeilen dazu */
     begruendung: string
+    /** allgemeines Hintergrundwissen in einfachen Worten (keine Aussage über die Ursache des Zeitraums) */
+    hintergrund?: string
     /** wie gut die Schlagzeilen die Begründung tragen */
     stuetzung: 'direkt' | 'indirekt' | 'keine'
     news: { t: string; u: string; s: string }[]
@@ -240,4 +242,68 @@ export function loadBrief(): Promise<MarketBrief | null> {
     })
     .catch(() => null)
   return briefCache
+}
+
+export interface CorrPair {
+  label: string
+  note: string
+  /** Korrelation der Wochenänderungen, -1 bis 1 */
+  r: number
+}
+
+const CORR_PAIRS: { a: string; b: string; label: string; note: string }[] = [
+  { a: '^GDAXI', b: '^GSPC', label: 'DAX ↔ S&P 500', note: 'Europas Börse folgt meist der Wall Street.' },
+  { a: '^GSPC', b: '^VIX', label: 'S&P 500 ↔ VIX', note: 'Fällt die Börse, steigt meist die Angst (VIX).' },
+  { a: '^GDAXI', b: 'ECB:YC10', label: 'DAX ↔ Euro-Zins', note: 'Wie Börse und Zinsen im Euroraum zusammenspielen.' },
+  { a: '^GDAXI', b: '^TNX', label: 'DAX ↔ US-Zins', note: 'Reagiert der DAX auf US-Zinsen?' },
+  { a: 'ECB:YC10', b: '^TNX', label: 'Euro-Zins ↔ US-Zins', note: 'Zinsen verschiedener Länder bewegen sich oft gemeinsam.' },
+  { a: '^GDAXI', b: 'EURUSD=X', label: 'DAX ↔ Euro/Dollar', note: 'Ein starker Euro belastet oft Exporteure.' },
+]
+
+/**
+ * Zusammenhang wichtiger Größen: Korrelation der Wochenänderungen der letzten ~12 Monate
+ * (jeder 5. Handelstag des S&P 500 als Wochenraster). Kurse als Prozentänderung, Zinsen/VIX
+ * als Punktänderung. Zeigt nur, ob zwei Größen gemeinsam schwanken, nicht warum.
+ */
+export function correlations(series: MarketSeries[]): CorrPair[] {
+  const bySym = new Map(series.map((s) => [s.symbol, s]))
+  const ref = bySym.get('^GSPC')
+  if (!ref) return []
+  const weeks = ref.history.map(([d]) => d).filter((_, i) => i % 5 === 0)
+  const changes = (s: MarketSeries): (number | null)[] => {
+    const out: (number | null)[] = []
+    for (let i = 1; i < weeks.length; i++) {
+      const a = closeOnOrBefore(s.history, weeks[i - 1])
+      const b = closeOnOrBefore(s.history, weeks[i])
+      out.push(a == null || b == null || (s.kind === 'pct' && a === 0) ? null : s.kind === 'pct' ? b / a - 1 : b - a)
+    }
+    return out
+  }
+  const result: CorrPair[] = []
+  for (const p of CORR_PAIRS) {
+    const sa = bySym.get(p.a)
+    const sb = bySym.get(p.b)
+    if (!sa || !sb) continue
+    const x = changes(sa)
+    const y = changes(sb)
+    const pairs: [number, number][] = []
+    x.forEach((v, i) => {
+      const w = y[i]
+      if (v != null && w != null) pairs.push([v, w])
+    })
+    if (pairs.length < 20) continue
+    const n = pairs.length
+    const mx = pairs.reduce((s, [v]) => s + v, 0) / n
+    const my = pairs.reduce((s, [, w]) => s + w, 0) / n
+    let num = 0
+    let dx = 0
+    let dy = 0
+    for (const [v, w] of pairs) {
+      num += (v - mx) * (w - my)
+      dx += (v - mx) ** 2
+      dy += (w - my) ** 2
+    }
+    if (dx && dy) result.push({ label: p.label, note: p.note, r: num / Math.sqrt(dx * dy) })
+  }
+  return result
 }

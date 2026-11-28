@@ -10,6 +10,7 @@ import {
   loadBrief,
   loadMarket,
   notableDays,
+  correlations,
   periodChange,
   PERIOD_BRIEF_TITLE,
   PERIOD_NAME,
@@ -17,6 +18,7 @@ import {
   stockMoves,
   type GroupStat,
   type BriefContent,
+  type CorrPair,
   type MarketBrief,
   type MarketFile,
   type MarketPeriod,
@@ -26,7 +28,7 @@ import type { Stock } from './types'
 
 const PERIODS: MarketPeriod[] = ['1T', '1W', '1M', '3M']
 /** Kennzahlen, die immer oben stehen; der Rest klappt unter "Weitere Märkte" auf. */
-const KPI = ['^GSPC', '^IXIC', '^GDAXI', '^SOX', '^VIX', '^TNX']
+const KPI = ['^GDAXI', '^GSPC', '^IXIC', '^SOX', 'ECB:YC10', '^TNX', 'EURUSD=X', '^VIX']
 const SHORT_NAME: Record<string, string> = {
   '^GSPC': 'S&P 500',
   '^IXIC': 'Nasdaq',
@@ -34,6 +36,8 @@ const SHORT_NAME: Record<string, string> = {
   '^SOX': 'Halbleiter',
   '^VIX': 'VIX',
   '^TNX': 'US-Zins 10 J.',
+  'ECB:YC10': 'Euro-Zins 10 J.',
+  'EURUSD=X': 'Euro / Dollar',
 }
 const NEWS_VISIBLE = 8
 const SIDE_ROWS = 5
@@ -185,6 +189,12 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
                   <div className="space-y-1.5 pb-3 text-sm">
                     <p className="text-zinc-300">{h.beobachtung}</p>
                     <p className="text-zinc-400">{h.begruendung}</p>
+                    {h.hintergrund && (
+                      <p className="text-xs leading-relaxed text-zinc-500">
+                        <span className="mr-1 font-medium text-zinc-400">Einfach erklärt:</span>
+                        {h.hintergrund}
+                      </p>
+                    )}
                     {h.news.length > 0 && (
                       <p className="text-xs text-zinc-500">
                         {h.news.map((n, j) => (
@@ -207,6 +217,76 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
       <p className="mt-2 text-[11px] text-zinc-600">
         Von Claude formuliert (Stand {new Date(dataDate + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}), Ursachen sind Vermutungen. Keine Anlageberatung.
       </p>
+    </section>
+  )
+}
+
+const strengthWord = (r: number) => (Math.abs(r) >= 0.6 ? 'stark' : Math.abs(r) >= 0.3 ? 'mittel' : 'schwach')
+
+function CorrelationCard({ pairs }: { pairs: CorrPair[] }) {
+  return (
+    <section className={`${CARD} p-4`}>
+      <h2 className={LABEL}>Wie hängt das zusammen?</h2>
+      <p className="mt-1 text-xs text-zinc-500">
+        Wochenänderungen der letzten 12 Monate: +1 = bewegen sich gleich, 0 = kein Zusammenhang, −1 = gegenläufig. Zusammenhang ist keine Ursache.
+      </p>
+      <ul className="mt-3 space-y-3">
+        {pairs.map((p) => (
+          <li key={p.label}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-zinc-200">{p.label}</span>
+              <span className="shrink-0 text-xs tabular-nums text-zinc-400">
+                {signed(p.r, 2)} · {strengthWord(p.r)}
+                {Math.abs(p.r) >= 0.3 && (p.r > 0 ? ', gleichläufig' : ', gegenläufig')}
+              </span>
+            </div>
+            <div className="relative mt-1 h-1.5 rounded-full bg-zinc-800/80">
+              <span className="absolute inset-y-0 left-1/2 w-px bg-zinc-600" />
+              <span
+                className={`absolute inset-y-0 rounded-full ${p.r >= 0 ? 'left-1/2 bg-sky-400/80' : 'right-1/2 bg-amber-400/80'}`}
+                style={{ width: `${Math.max(1, Math.abs(p.r) * 50)}%` }}
+              />
+            </div>
+            <p className="mt-0.5 text-[11px] text-zinc-600">{p.note}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+const GLOSSARY: [string, string][] = [
+  ['S&P 500', 'Index der 500 größten US-Unternehmen, gilt als Maßstab für die Weltbörse.'],
+  ['Nasdaq', 'US-Technologiebörse mit vielen Tech- und Wachstumsfirmen.'],
+  ['DAX', 'Index der 40 größten deutschen börsennotierten Unternehmen.'],
+  ['Halbleiter (SOX)', 'Index der Chipbranche, oft ein Gradmesser für den KI-Boom.'],
+  ['VIX', 'Angstbarometer der US-Börse: Je höher, desto nervöser die Anleger. Faustregel: unter 20 ruhig, über 30 sehr nervös.'],
+  ['Zins 10 Jahre (Euro / US)', 'Rendite, die Staaten für zehnjährige Anleihen zahlen. Steigt sie, werden Kredite teurer und Anleihen für Anleger gegenüber Aktien attraktiver.'],
+  ['EZB-Leitzins', 'Zins, zu dem sich Banken Geld bei der EZB leihen. Steuert die Zinsen für Sparer und Kredite im Euroraum.'],
+  ['Euro / Dollar', 'Wie viele US-Dollar ein Euro kostet. Steigt er, sind US-Anlagen in Euro gerechnet weniger wert (alle Aktienkurse hier sind in Euro).'],
+  ['Breite, Median', 'Breite: Anteil der Aktien im Minus. Median: die mittlere Veränderung, einzelne Ausreißer verzerren sie nicht.'],
+]
+
+function Glossary() {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className={`${CARD} p-4`}>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center justify-between text-left">
+        <h2 className={LABEL}>Was bedeuten die Kennzahlen?</h2>
+        <span className={`text-zinc-500 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>
+          ›
+        </span>
+      </button>
+      {open && (
+        <dl className="mt-3 space-y-2.5">
+          {GLOSSARY.map(([term, text]) => (
+            <div key={term}>
+              <dt className="text-sm font-medium text-zinc-200">{term}</dt>
+              <dd className="text-sm text-zinc-400">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   )
 }
@@ -241,6 +321,7 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   const sectors = useMemo(() => groupBy(moves, bySector), [moves])
   const countries = useMemo(() => groupBy(moves, byCountry), [moves])
   const industries = useMemo(() => groupBy(moves, byIndustry(funds)), [moves, funds])
+  const corr = useMemo(() => (market ? correlations(market.series) : []), [market])
   const ranked = useMemo(() => [...moves].sort((a, b) => a.pct - b.pct), [moves])
   const losers = ranked.slice(0, SIDE_ROWS)
   const winners = ranked.slice(-SIDE_ROWS).reverse()
@@ -306,7 +387,7 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
 
       {market ? (
         <section>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {kpis.map((s) => (
               <KpiTile key={s.symbol} s={s} period={period} />
             ))}
@@ -394,6 +475,8 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
         </div>
       </section>
 
+      {corr.length > 0 && <CorrelationCard pairs={corr} />}
+
       <section className={`${CARD} p-4`}>
         <h2 className={LABEL}>Größte Bewegungen</h2>
         <div className="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
@@ -474,6 +557,8 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
           )}
         </section>
       )}
+
+      <Glossary />
 
       <p className="pb-2 text-center text-[11px] text-zinc-700">Yahoo Finance, CNBC, Tagesschau, Fed, EZB · keine Anlageberatung</p>
     </div>

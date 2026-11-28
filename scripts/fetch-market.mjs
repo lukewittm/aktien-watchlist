@@ -31,6 +31,13 @@ const SERIES = [
   { symbol: 'BTC-USD', name: 'Bitcoin (USD)', group: 'fx', kind: 'pct' },
 ]
 
+// Euro-Zinsen aus dem EZB-Datenportal (frei, ohne Schlüssel): Rendite 10-jähriger Staatsanleihen
+// des Euroraums (AAA-Länder, Spot-Kurve) und der Leitzins (Hauptrefinanzierungssatz)
+const ECB_SERIES = [
+  { symbol: 'ECB:YC10', name: 'Euro-Rendite 10 Jahre', group: 'rates', kind: 'pts', unit: '%', path: 'YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y' },
+  { symbol: 'ECB:MRR', name: 'EZB-Leitzins', group: 'rates', kind: 'pts', unit: '%', path: 'FM/D.U2.EUR.4F.KR.MRR_FR.LEV' },
+]
+
 const FEEDS = [
   { id: 'cnbc', name: 'CNBC', url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html' },
   { id: 'cnbc-econ', name: 'CNBC Wirtschaft', url: 'https://www.cnbc.com/id/20910258/device/rss/rss.html' },
@@ -59,6 +66,48 @@ async function fetchSeries(def) {
     }
   }
   return null
+}
+
+/** Eine CSV-Zeile mit Anführungszeichen in Felder zerlegen (EZB-Texte enthalten Kommas) */
+function csvFields(line) {
+  const out = []
+  let cur = ''
+  let q = false
+  for (const ch of line) {
+    if (ch === '"') q = !q
+    else if (ch === ',' && !q) {
+      out.push(cur)
+      cur = ''
+    } else cur += ch
+  }
+  out.push(cur)
+  return out
+}
+
+async function fetchEcb(def) {
+  try {
+    const start = new Date()
+    start.setMonth(start.getMonth() - MONTHS_BACK)
+    const url = `https://data-api.ecb.europa.eu/service/data/${def.path}?startPeriod=${start.toISOString().slice(0, 10)}&format=csvdata`
+    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/csv' }, signal: AbortSignal.timeout(25000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const [head, ...rows] = (await res.text()).trim().split(/\r?\n/)
+    const cols = csvFields(head)
+    const iT = cols.indexOf('TIME_PERIOD')
+    const iV = cols.indexOf('OBS_VALUE')
+    const points = []
+    for (const r of rows) {
+      const f = csvFields(r)
+      const v = Number(f[iV])
+      if (/^\d{4}-\d{2}-\d{2}$/.test(f[iT]) && Number.isFinite(v)) points.push([f[iT], Math.round(v * 1000) / 1000])
+    }
+    if (points.length < 20) throw new Error('zu wenige Datenpunkte')
+    const { path: _p, ...rest } = def
+    return { ...rest, currency: null, history: points }
+  } catch (e) {
+    console.warn(`EZB-Reihe ${def.symbol} übersprungen (${e.message})`)
+    return null
+  }
 }
 
 function decode(s) {
@@ -103,9 +152,11 @@ async function fetchFeed(feed) {
 
 console.log('Hole Indizes/Makro ...')
 const results = await Promise.all(SERIES.map(fetchSeries))
-const series = results.filter(Boolean)
+const ecbSeries = (await Promise.all(ECB_SERIES.map(fetchEcb))).filter(Boolean)
+const yahooSeries = results.filter(Boolean)
+const series = [...yahooSeries, ...ecbSeries]
 for (const d of SERIES) if (!series.find((s) => s.symbol === d.symbol)) console.warn(`Keine Daten für ${d.symbol}`)
-console.log(`  ${series.length}/${SERIES.length} Serien`)
+console.log(`  ${yahooSeries.length}/${SERIES.length} Yahoo-Serien, ${ecbSeries.length}/${ECB_SERIES.length} EZB-Serien`)
 
 console.log('Hole Schlagzeilen ...')
 // Dieselbe Meldung kommt teils über mehrere Feeds (z. B. CNBC Top + CNBC Wirtschaft): nach Link entdoppeln
@@ -116,7 +167,7 @@ const news = (await Promise.all(FEEDS.map(fetchFeed)))
   .filter((n) => !seen.has(n.u) && seen.add(n.u))
 console.log(`  ${news.length} Schlagzeilen aus ${new Set(news.map((n) => n.s)).size}/${FEEDS.length} Quellen`)
 
-if (series.length < SERIES.length / 2) {
+if (yahooSeries.length < SERIES.length / 2) {
   console.error('Zu wenige Serien – market.json bleibt unverändert.')
   process.exit(1)
 }

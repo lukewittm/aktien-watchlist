@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Fundamentals } from './fundamentals'
+import { shortName } from './names'
 import { comparePeers, METRICS, type MetricFormat, type PeerMode, type PeerScope } from './peers'
 import type { Stock } from './types'
 
@@ -86,21 +87,22 @@ export default function PeerComparison({
         <p className="mt-3 text-sm text-zinc-500">Zu wenige vergleichbare Unternehmen für einen Vergleich.</p>
       ) : (
         <>
-          <p className="mt-1 text-xs text-zinc-500">
-            Vergleichsgruppe: {result.basis === 'industry' ? 'Branche' : 'Sektor'} „{result.basisLabel}“ ·{' '}
-            {result.groupSize} Unternehmen inkl. dieser Aktie
-            {result.basis === 'sector' && ' (Branche zu klein, Vergleich auf Sektor-Ebene)'}
-          </p>
-          <p className="text-xs text-zinc-600">
-            {result.mode === 'direct'
-              ? 'Auswahl: gleiche Branche, ähnliche Geschäftsbeschreibung und ähnliche Größe, ohne Doppelnotierungen.'
-              : 'Alle Unternehmen der Branche, ohne Doppelnotierungen.'}
+          <p
+            className="mt-1 text-xs text-zinc-500"
+            title={
+              result.mode === 'direct'
+                ? 'Auswahl: gleiche Branche, ähnliche Geschäftsbeschreibung und ähnliche Größe, ohne Doppelnotierungen.'
+                : 'Alle Unternehmen der Branche, ohne Doppelnotierungen.'
+            }
+          >
+            {result.basis === 'industry' ? 'Branche' : 'Sektor'} „{result.basisLabel}“ · {result.groupSize} Unternehmen
+            {result.basis === 'sector' && ' (Branche zu klein)'}
           </p>
 
           {result.composite && (
             <div className="mt-3 rounded-lg bg-zinc-950/60 ring-1 ring-zinc-800 px-3 py-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span className="text-xs text-zinc-500">Gesamt über die Kennzahlen unten</span>
+                <span className="text-xs text-zinc-500" title="Durchschnitt der Prozentränge über die Kennzahlen unten">Gesamtrang</span>
                 <span className="text-sm font-semibold tabular-nums text-zinc-100">
                   Platz {result.composite.rank} von {result.composite.n}
                 </span>
@@ -111,9 +113,6 @@ export default function PeerComparison({
                   style={{ width: `${Math.max(4, result.composite.percentile)}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-xs text-zinc-500">
-                Schneidet im Schnitt besser ab als {Math.round(result.composite.percentile)} % der Vergleichsgruppe.
-              </p>
             </div>
           )}
 
@@ -123,7 +122,9 @@ export default function PeerComparison({
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                   <span className="text-zinc-300">
                     {m.label}
-                    <span className="ml-1.5 text-xs text-zinc-600">{m.higherBetter ? 'höher = besser' : 'niedriger = besser'}</span>
+                    <span className="ml-1 text-xs text-zinc-600" title={m.higherBetter ? 'höher = besser' : 'niedriger = besser'}>
+                      {m.higherBetter ? '↑' : '↓'}
+                    </span>
                   </span>
                   <span className="tabular-nums text-zinc-200">
                     <span className="font-medium">{fmt(m.value, m.format)}</span>
@@ -146,7 +147,9 @@ export default function PeerComparison({
           </ul>
 
           <div className="mt-5">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Rangliste der Vergleichsgruppe</h4>
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500" title="Sortiert nach Gesamtrang, Klick auf eine Zeile öffnet die Aktie">
+              Rangliste
+            </h4>
             <div className="mt-2 overflow-x-auto rounded-lg ring-1 ring-zinc-800">
               <table className="w-full text-xs">
                 <thead>
@@ -175,12 +178,12 @@ export default function PeerComparison({
                         <td className="px-2 py-1.5 text-right tabular-nums text-zinc-500">{row.rank ?? '–'}</td>
                         <td className="max-w-[170px] px-2 py-1.5">
                           <div className="truncate text-zinc-200" title={p.name}>
-                            {p.name}
+                            {shortName(p.name)}
                             {row.isSelf && <span className="ml-1.5 text-zinc-500">· diese Aktie</span>}
                           </div>
                           <div className="text-zinc-600">{p.ticker}</div>
                         </td>
-                        <td className="px-2 py-1.5 text-right tabular-nums text-zinc-300">
+                        <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-zinc-300">
                           {p.marketCapEUR != null
                             ? `${(p.marketCapEUR / 1e9).toLocaleString('de-DE', { maximumFractionDigits: p.marketCapEUR >= 1e11 ? 0 : 1 })} Mrd €`
                             : '–'}
@@ -201,11 +204,9 @@ export default function PeerComparison({
                 {showAll ? 'weniger anzeigen' : `alle ${ranking.length} anzeigen`}
               </button>
             )}
-            <p className="mt-1 text-xs text-zinc-600">Sortiert nach Gesamtrang, Klick auf eine Zeile öffnet die Aktie.</p>
           </div>
-          <p className="mt-3 text-xs text-zinc-600">
-            Relativer Vergleich innerhalb der Gruppe auf Basis der gezeigten Kennzahlen – keine Anlageempfehlung.
-            Einmalige Effekte, unterschiedliche Rechnungslegung und Währungen können einzelne Werte verzerren.
+          <p className="mt-3 text-xs text-zinc-600" title="Einmalige Effekte, unterschiedliche Rechnungslegung und Währungen können einzelne Werte verzerren">
+            Relativer Vergleich, keine Anlageempfehlung.
           </p>
         </>
       )}

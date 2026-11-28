@@ -436,7 +436,7 @@ export default function StockDetail({
                 >
                   {descOpen ? 'weniger' : 'mehr'}
                 </button>
-                <span className="ml-2 text-xs text-zinc-600">Beschreibung auf Englisch, Quelle: Yahoo Finance</span>
+                <span className="ml-2 text-xs text-zinc-600" title="Beschreibung auf Englisch, Quelle: Yahoo Finance">EN</span>
               </div>
             )}
 
@@ -468,8 +468,8 @@ export default function StockDetail({
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-xs text-zinc-600">
-              Geschäftszahlen in {fund.c ?? 'Berichtswährung'}, nicht in EUR umgerechnet. Daten werden wöchentlich aktualisiert.
+            <p className="mt-2 text-xs text-zinc-600" title="Daten werden wöchentlich aktualisiert">
+              Zahlen in {fund.c ?? 'Berichtswährung'}, nicht in EUR umgerechnet.
             </p>
           </section>
         )}

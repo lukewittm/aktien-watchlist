@@ -139,8 +139,8 @@ REGELN
 
 AUSGABE
 Antworte NUR mit einem JSON-Objekt, ohne Codeblock und ohne weiteren Text, exakt in dieser Form:
-{"summary": "3 bis 5 Sätze Gesamtbild der letzten Woche", "highlights": [{"title": "kurze Überschrift", "beobachtung": "1 bis 2 Sätze mit Zahlen", "begruendung": "1 bis 2 Sätze, was die Schlagzeilen dazu sagen", "stuetzung": "direkt|indirekt|keine", "news": [Nummern der Schlagzeilen, kann leer sein]}]}
-Höchstens 5 Highlights, jeweils höchstens 3 Schlagzeilen-Nummern. summary höchstens 700 Zeichen, beobachtung und begruendung je höchstens 350 Zeichen.
+{"summary": "2 bis 3 kurze Sätze Gesamtbild der letzten Woche", "highlights": [{"title": "kurze Überschrift", "beobachtung": "1 Satz mit den wichtigsten Zahlen", "begruendung": "1 Satz, was die Schlagzeilen dazu sagen", "stuetzung": "direkt|indirekt|keine", "news": [Nummern der Schlagzeilen, kann leer sein]}]}
+Höchstens 4 Highlights (nur die wichtigsten Themen), jeweils höchstens 2 Schlagzeilen-Nummern. Knapp formulieren, keine Aufzählungen von Zahlen: summary höchstens 320 Zeichen, title höchstens 60 Zeichen, beobachtung und begruendung je höchstens 200 Zeichen.
 
 DATEN
 ${JSON.stringify(input)}
@@ -194,16 +194,16 @@ function validate(text) {
   const m = text.match(/\{[\s\S]*\}/)
   if (!m) throw new Error('kein JSON gefunden')
   const j = JSON.parse(m[0])
-  const summary = clip(j.summary, 700)
+  const summary = clip(j.summary, 420)
   if (summary.length < 40) throw new Error('summary fehlt oder zu kurz')
-  const highlights = (Array.isArray(j.highlights) ? j.highlights : []).slice(0, 5).map((h) => ({
-    title: clip(h?.title, 90),
-    beobachtung: clip(h?.beobachtung, 350),
-    begruendung: clip(h?.begruendung, 350),
+  const highlights = (Array.isArray(j.highlights) ? j.highlights : []).slice(0, 4).map((h) => ({
+    title: clip(h?.title, 70),
+    beobachtung: clip(h?.beobachtung, 260),
+    begruendung: clip(h?.begruendung, 260),
     stuetzung: ['direkt', 'indirekt', 'keine'].includes(h?.stuetzung) ? h.stuetzung : 'keine',
     news: (Array.isArray(h?.news) ? h.news : [])
       .filter((i) => Number.isInteger(i) && i >= 0 && i < headlines.length)
-      .slice(0, 3)
+      .slice(0, 2)
       .map((i) => ({ t: headlines[i].t, u: headlines[i].u, s: sourceName[headlines[i].s] ?? headlines[i].s })),
   }))
     .filter((h) => h.title && h.beobachtung)

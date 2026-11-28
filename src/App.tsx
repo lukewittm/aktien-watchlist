@@ -466,9 +466,9 @@ export default function App() {
               </button>
             </div>
           </div>
-          <p className="text-sm text-zinc-400 mt-1">
+          <p className={`text-sm text-zinc-400 mt-1 ${view === 'market' ? 'hidden' : ''}`}>
             {view === 'market'
-              ? 'Marktlage: Indizes, Zinsen, betroffene Sektoren und aktuelle Schlagzeilen'
+              ? ''
               : data
               ? `${rows.length} ${view === 'watch' ? 'Aktien auf der Watchlist' : `von ${data.stockCount} Aktien`} · Stand ${new Date(data.fetchedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`
               : 'Lade Kursdaten …'}

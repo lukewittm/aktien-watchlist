@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { countryCodeOf } from './country'
+import { shortName } from './names'
 import { loadFundamentals, type Fundamentals } from './fundamentals'
 import {
   bySector,
@@ -21,12 +22,20 @@ import {
 import type { Stock } from './types'
 
 const PERIODS: MarketPeriod[] = ['1T', '1W', '1M', '3M']
-const GROUP_TITLE: Record<MarketSeries['group'], string> = {
-  indices: 'Aktienindizes',
-  rates: 'Zinsen & Schwankungsangst',
-  fx: 'Währungen, Rohstoffe & Krypto',
+/** Kennzahlen, die immer oben stehen; der Rest klappt unter "Weitere Märkte" auf. */
+const KPI = ['^GSPC', '^IXIC', '^GDAXI', '^SOX', '^VIX', '^TNX']
+const SHORT_NAME: Record<string, string> = {
+  '^GSPC': 'S&P 500',
+  '^IXIC': 'Nasdaq',
+  '^GDAXI': 'DAX',
+  '^SOX': 'Halbleiter',
+  '^VIX': 'VIX',
+  '^TNX': 'US-Zins 10 J.',
 }
-const NEWS_VISIBLE = 20
+const NEWS_VISIBLE = 8
+const SIDE_ROWS = 5
+const CARD = 'rounded-2xl bg-zinc-900/60 ring-1 ring-white/5'
+const LABEL = 'text-[11px] font-semibold uppercase tracking-wider text-zinc-500'
 
 const nf = (v: number, d: number) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d })
 const signed = (v: number, d = 1) => `${v > 0 ? '+' : ''}${nf(v, d)}`
@@ -38,64 +47,84 @@ function formatLevel(s: MarketSeries, v: number): string {
   return nf(v, Math.abs(v) >= 1000 ? 0 : 2)
 }
 
-function MiniLine({ history }: { history: [string, number][] }) {
+function MiniLine({ history, tone }: { history: [string, number][]; tone: string }) {
   const pts = history.slice(-65).map(([, c]) => c)
   if (pts.length < 2) return null
   const min = Math.min(...pts)
   const span = Math.max(...pts) - min || 1
-  const W = 88
-  const H = 26
+  const W = 64
+  const H = 24
   const d = pts
     .map((v, i) => `${i ? 'L' : 'M'}${((i / (pts.length - 1)) * W).toFixed(1)},${(H - 2 - ((v - min) / span) * (H - 4)).toFixed(1)}`)
     .join('')
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="block shrink-0" aria-hidden>
-      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinejoin="round" className="text-zinc-500" />
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className={`block shrink-0 ${tone}`} aria-hidden>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }
 
-function SeriesCard({ s, period }: { s: MarketSeries; period: MarketPeriod }) {
+function Delta({ s, period }: { s: MarketSeries; period: MarketPeriod }) {
   const ch = periodChange(s.history, period)
-  const last = s.history[s.history.length - 1][1]
+  if (!ch) return <span className="text-xs text-zinc-600">–</span>
+  const base = 'inline-block rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums'
+  if (s.kind === 'pts') {
+    return <span className={`${base} bg-zinc-800 text-zinc-300`}>{signed(ch.abs, s.unit === '%' ? 2 : 1)} Pkt.</span>
+  }
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg bg-zinc-950/60 ring-1 ring-zinc-800 px-3 py-2">
-      <div className="min-w-0">
-        <div className="truncate text-xs text-zinc-500" title={s.name}>
-          {s.name}
-        </div>
-        <div className="text-sm font-medium tabular-nums text-zinc-100">{formatLevel(s, last)}</div>
-        <div className="text-xs tabular-nums">
-          {ch == null ? (
-            <span className="text-zinc-600">–</span>
-          ) : s.kind === 'pct' ? (
-            <span className={pctClass(ch.pct)}>{signed(ch.pct)} %</span>
-          ) : (
-            <span className="text-zinc-300">
-              {signed(ch.abs, s.unit === '%' ? 2 : 1)} {s.unit === '%' ? '%-Pkt.' : 'Pkt.'}
-            </span>
-          )}
-        </div>
+    <span className={`${base} ${ch.pct >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+      {signed(ch.pct)} %
+    </span>
+  )
+}
+
+function tone(s: MarketSeries, period: MarketPeriod): string {
+  const ch = periodChange(s.history, period)
+  if (!ch || s.kind === 'pts') return 'text-zinc-500'
+  return ch.pct >= 0 ? 'text-emerald-500/80' : 'text-red-400/80'
+}
+
+function KpiTile({ s, period }: { s: MarketSeries; period: MarketPeriod }) {
+  return (
+    <div className={`${CARD} p-3`}>
+      <div className="truncate text-[11px] text-zinc-500" title={s.name}>
+        {SHORT_NAME[s.symbol] ?? s.name}
       </div>
-      <MiniLine history={s.history} />
+      <div className="mt-1 flex items-end justify-between gap-2">
+        <div className="text-lg font-semibold leading-none tabular-nums text-zinc-50">{formatLevel(s, s.history[s.history.length - 1][1])}</div>
+        <MiniLine history={s.history} tone={tone(s, period)} />
+      </div>
+      <div className="mt-2">
+        <Delta s={s} period={period} />
+      </div>
     </div>
   )
 }
 
-function DivergingList({ rows, title, hint }: { rows: GroupStat[]; title: string; hint?: string }) {
-  const max = Math.max(...rows.map((r) => Math.abs(r.median)), 0.1)
+type Row = GroupStat | null // null = "…"-Trenner
+
+/** Alle Zeilen, wenn wenige; sonst die schwächsten und stärksten k mit Trenner (Liste ist schwächste zuerst). */
+function condense(rows: GroupStat[], k: number): Row[] {
+  return rows.length <= 2 * k + 1 ? rows : [...rows.slice(0, k), null, ...rows.slice(-k)]
+}
+
+function DivergingList({ rows }: { rows: Row[] }) {
+  const max = Math.max(...rows.map((r) => (r ? Math.abs(r.median) : 0)), 0.1)
   return (
-    <div>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</h4>
-      {hint && <p className="text-xs text-zinc-600">{hint}</p>}
-      <ul className="mt-2 space-y-1">
-        {rows.map((r) => (
-          <li key={r.key} className="grid grid-cols-[minmax(0,9.5rem)_1fr_4.5rem] items-center gap-2 text-xs" title={`${r.n} Aktien, ${Math.round(r.fallingPct)} % davon im Minus`}>
-            <span className="truncate text-zinc-300">
-              {r.key}
-              <span className="ml-1 text-zinc-600">{r.n}</span>
-            </span>
-            <span className="relative h-2 rounded-full bg-zinc-800/70">
+    <ul className="space-y-1.5">
+      {rows.map((r, i) =>
+        r === null ? (
+          <li key={`gap${i}`} className="text-center text-xs leading-none text-zinc-700" aria-hidden>
+            ···
+          </li>
+        ) : (
+          <li
+            key={r.key}
+            className="grid grid-cols-[minmax(0,8.5rem)_1fr_3.75rem] items-center gap-2 text-xs"
+            title={`${r.n} Aktien, ${Math.round(r.fallingPct)} % davon im Minus`}
+          >
+            <span className="truncate text-zinc-300">{r.key}</span>
+            <span className="relative h-1.5 rounded-full bg-zinc-800/80">
               <span className="absolute inset-y-0 left-1/2 w-px bg-zinc-600" />
               <span
                 className={`absolute inset-y-0 rounded-full ${r.median >= 0 ? 'left-1/2 bg-emerald-500/80' : 'right-1/2 bg-red-400/80'}`}
@@ -104,19 +133,90 @@ function DivergingList({ rows, title, hint }: { rows: GroupStat[]; title: string
             </span>
             <span className={`text-right tabular-nums ${pctClass(r.median)}`}>{signed(r.median)} %</span>
           </li>
-        ))}
-      </ul>
-    </div>
+        )
+      )}
+    </ul>
+  )
+}
+
+const SUPPORT: Record<MarketBrief['highlights'][number]['stuetzung'], { label: string; cls: string; hint: string }> = {
+  direkt: { label: 'laut News', cls: 'bg-emerald-500/15 text-emerald-300', hint: 'Eine Schlagzeile nennt die Bewegung oder ihren Auslöser ausdrücklich' },
+  indirekt: { label: 'thematisch', cls: 'bg-amber-400/15 text-amber-300', hint: 'Eine Schlagzeile passt zum Thema, nennt aber keinen Zusammenhang' },
+  keine: { label: 'unklar', cls: 'bg-zinc-800 text-zinc-400', hint: 'Keine passende Schlagzeile, Ursache aus den Daten nicht erkennbar' },
+}
+
+function BriefCard({ brief }: { brief: MarketBrief }) {
+  const [open, setOpen] = useState<number | null>(null)
+  return (
+    <section className={`${CARD} bg-gradient-to-b from-zinc-900 to-zinc-900/40 p-4`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={LABEL}>Wochenüberblick</h2>
+        <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium text-violet-300" title="Von Claude aus den Zahlen und Schlagzeilen erzeugt, kann Fehler enthalten">
+          KI
+        </span>
+      </div>
+      <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-zinc-100">{brief.summary}</p>
+      {brief.highlights.length > 0 && (
+        <ul className="mt-3 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
+          {brief.highlights.map((h, i) => {
+            const sup = SUPPORT[h.stuetzung]
+            const isOpen = open === i
+            return (
+              <li key={h.title}>
+                <button
+                  onClick={() => setOpen(isOpen ? null : i)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
+                >
+                  <span className="text-sm text-zinc-200">{h.title}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${sup.cls}`} title={sup.hint}>
+                      {sup.label}
+                    </span>
+                    <span className={`text-zinc-500 transition-transform ${isOpen ? 'rotate-90' : ''}`} aria-hidden>
+                      ›
+                    </span>
+                  </span>
+                </button>
+                {isOpen && (
+                  <div className="space-y-1.5 pb-3 text-sm">
+                    <p className="text-zinc-300">{h.beobachtung}</p>
+                    <p className="text-zinc-400">{h.begruendung}</p>
+                    {h.news.length > 0 && (
+                      <p className="text-xs text-zinc-500">
+                        {h.news.map((n, j) => (
+                          <span key={n.u}>
+                            {j > 0 && ' · '}
+                            <a href={n.u} target="_blank" rel="noreferrer noopener" className="underline hover:text-zinc-300" title={n.t}>
+                              {n.s}: {n.t.length > 60 ? n.t.slice(0, 60) + ' …' : n.t}
+                            </a>
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <p className="mt-2 text-[11px] text-zinc-600">
+        Von Claude formuliert (Stand {new Date(brief.dataDate + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}), Ursachen sind Vermutungen. Keine Anlageberatung.
+      </p>
+    </section>
   )
 }
 
 export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSelect: (s: Stock) => void }) {
   const [market, setMarket] = useState<MarketFile | null | undefined>(undefined)
   const [funds, setFunds] = useState<Record<string, Fundamentals> | null>(null)
+  const [brief, setBrief] = useState<MarketBrief | null>(null)
   const [period, setPeriod] = useState<MarketPeriod>('1W')
+  const [groupView, setGroupView] = useState<'sector' | 'country' | 'industry'>('sector')
+  const [moreMarkets, setMoreMarkets] = useState(false)
   const [feed, setFeed] = useState('all')
   const [newsAll, setNewsAll] = useState(false)
-  const [brief, setBrief] = useState<MarketBrief | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -139,26 +239,25 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   const countries = useMemo(() => groupBy(moves, byCountry), [moves])
   const industries = useMemo(() => groupBy(moves, byIndustry(funds)), [moves, funds])
   const ranked = useMemo(() => [...moves].sort((a, b) => a.pct - b.pct), [moves])
-  const losers = ranked.slice(0, 8)
-  const winners = ranked.slice(-8).reverse()
-  // Nur anzeigen, wenn nicht älter als 5 Tage (sonst würde ein veralteter Text neue Zahlen kommentieren)
+  const losers = ranked.slice(0, SIDE_ROWS)
+  const winners = ranked.slice(-SIDE_ROWS).reverse()
+  const days = useMemo(() => (market ? notableDays(market.series, 1.5, 90, 4) : []), [market])
+  // Veralteten Text nicht neben neuen Zahlen zeigen
   const briefFresh = useMemo(() => !!brief && Date.now() - new Date(brief.generatedAt).getTime() < 5 * 864e5, [brief])
-  const days = useMemo(() => (market ? notableDays(market.series) : []), [market])
 
-  const news = useMemo(
-    () => (market?.news ?? []).filter((n) => feed === 'all' || n.s === feed),
-    [market, feed]
-  )
+  const news = useMemo(() => (market?.news ?? []).filter((n) => feed === 'all' || n.s === feed), [market, feed])
   const feedName = (id: string) => market?.feeds.find((f) => f.id === id)?.name ?? id
+
+  const kpis = market ? KPI.map((sym) => market.series.find((s) => s.symbol === sym)).filter((s): s is MarketSeries => !!s) : []
+  const others = market ? market.series.filter((s) => !KPI.includes(s.symbol)) : []
+  const groupRows = condense(groupView === 'sector' ? sectors : groupView === 'country' ? countries : industries, 6)
 
   const stockRow = (m: { stock: Stock; pct: number }) => (
     <li key={m.stock.ticker}>
-      <button onClick={() => onSelect(m.stock)} className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-zinc-800/60">
+      <button onClick={() => onSelect(m.stock)} className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs hover:bg-zinc-800/60">
         <span className="min-w-0 truncate text-zinc-200">
-          {m.stock.name}
-          <span className="ml-1.5 text-zinc-600">
-            {m.stock.ticker} · {countryCodeOf(m.stock.ticker)}
-          </span>
+          {shortName(m.stock.name)}
+          <span className="ml-1.5 text-zinc-600">{countryCodeOf(m.stock.ticker)}</span>
         </span>
         <span className={`shrink-0 tabular-nums ${pctClass(m.pct)}`}>{signed(m.pct)} %</span>
       </button>
@@ -168,175 +267,141 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
   if (market === undefined) return <p className="text-sm text-zinc-500">Lade Marktdaten …</p>
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-zinc-950/85 px-4 py-2 backdrop-blur">
         <div className="flex rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800">
           {PERIODS.map((p) => (
             <button
               key={p}
               onClick={() => setPeriod(p)}
-              className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                period === p ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
+              className={`rounded-md px-3 py-1 text-sm transition-colors ${period === p ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
             >
               {p}
             </button>
           ))}
         </div>
-        <p className="text-xs text-zinc-500">
-          Zeitraum: {PERIOD_LABEL[period]}
-          {market && ` · Marktdaten Stand ${new Date(market.fetchedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`}
-        </p>
+        <span className="text-xs text-zinc-500" title={market ? `Marktdaten Stand ${new Date(market.fetchedAt).toLocaleString('de-DE')}` : undefined}>
+          {PERIOD_LABEL[period]}
+        </span>
       </div>
-
-      {briefFresh && brief && (
-        <section className="rounded-xl bg-zinc-900/60 ring-1 ring-zinc-800 p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-zinc-200">Wochenüberblick</h2>
-            <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">automatisch erzeugt</span>
-          </div>
-          <p className="mt-2 text-sm leading-relaxed text-zinc-300">{brief.summary}</p>
-          {brief.highlights.length > 0 && (
-            <ul className="mt-3 space-y-2.5">
-              {brief.highlights.map((h) => (
-                <li key={h.title} className="rounded-lg bg-zinc-950/50 ring-1 ring-zinc-800 px-3 py-2.5">
-                  <div className="text-sm font-medium text-zinc-200">{h.title}</div>
-                  <p className="mt-1 text-sm text-zinc-300">
-                    <span className="mr-1.5 text-xs font-medium uppercase tracking-wide text-zinc-500">Zahlen</span>
-                    {h.beobachtung}
-                  </p>
-                  <p className="mt-1.5 text-sm text-zinc-400">
-                    <span
-                      className={`mr-1.5 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        h.stuetzung === 'direkt'
-                          ? 'bg-emerald-500/15 text-emerald-300'
-                          : h.stuetzung === 'indirekt'
-                            ? 'bg-amber-400/15 text-amber-300'
-                            : 'bg-zinc-800 text-zinc-400'
-                      }`}
-                      title="Wie gut die Schlagzeilen diese Begründung tragen"
-                    >
-                      {h.stuetzung === 'direkt' ? 'laut Schlagzeile' : h.stuetzung === 'indirekt' ? 'nur thematisch passend' : 'Ursache nicht erkennbar'}
-                    </span>
-                    {h.begruendung}
-                  </p>
-                  {h.news.length > 0 && (
-                    <p className="mt-1 text-xs text-zinc-500">
-                      Quelle:{' '}
-                      {h.news.map((n, i) => (
-                        <span key={n.u}>
-                          {i > 0 && ' · '}
-                          <a href={n.u} target="_blank" rel="noreferrer noopener" className="underline hover:text-zinc-300" title={n.t}>
-                            {n.s}: {n.t.length > 70 ? n.t.slice(0, 70) + ' …' : n.t}
-                          </a>
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 text-xs text-zinc-600">
-            Von Claude aus den hier gezeigten Zahlen und Schlagzeilen formuliert (Stand {new Date(brief.dataDate + 'T00:00:00').toLocaleDateString('de-DE')}).
-            Ursachen sind Vermutungen und können falsch sein, keine Anlageberatung.
-          </p>
-        </section>
-      )}
 
       {market ? (
         <section>
-          <h2 className="text-sm font-semibold text-zinc-200">Märkte & Makro</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            Indizes in Landeswährung. Bei Zinsen und VIX ist die Veränderung in Punkten bzw. Prozentpunkten angegeben.
-          </p>
-          <div className="mt-3 space-y-4">
-            {(Object.keys(GROUP_TITLE) as MarketSeries['group'][]).map((g) => (
-              <div key={g}>
-                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{GROUP_TITLE[g]}</h3>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {market.series
-                    .filter((s) => s.group === g)
-                    .map((s) => (
-                      <SeriesCard key={s.symbol} s={s} period={period} />
-                    ))}
-                </div>
-              </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {kpis.map((s) => (
+              <KpiTile key={s.symbol} s={s} period={period} />
             ))}
           </div>
+          {others.length > 0 && (
+            <div className="mt-2">
+              <button onClick={() => setMoreMarkets((v) => !v)} className="text-xs text-zinc-500 hover:text-zinc-300">
+                {moreMarkets ? 'Weniger Märkte ▴' : `Weitere Märkte (${others.length}) ▾`}
+              </button>
+              {moreMarkets && (
+                <ul className={`${CARD} mt-2 divide-y divide-zinc-800/70 px-3`}>
+                  {others.map((s) => (
+                    <li key={s.symbol} className="flex items-center justify-between gap-3 py-2 text-xs">
+                      <span className="min-w-0 truncate text-zinc-300">{s.name}</span>
+                      <span className="flex shrink-0 items-center gap-3">
+                        <span className="tabular-nums text-zinc-400">{formatLevel(s, s.history[s.history.length - 1][1])}</span>
+                        <span className="w-20 text-right">
+                          <Delta s={s} period={period} />
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
       ) : (
-        <p className="rounded-lg ring-1 ring-zinc-800 bg-zinc-900/40 p-4 text-sm text-zinc-400">
-          Marktdaten nicht verfügbar. Lokal mit <code className="text-zinc-300">npm run fetch:market</code> erzeugen; auf der
-          Live-Seite werden sie bei jedem Deploy geholt.
+        <p className={`${CARD} p-4 text-sm text-zinc-400`}>
+          Marktdaten nicht verfügbar. Lokal mit <code className="text-zinc-300">npm run fetch:market</code> erzeugen.
         </p>
       )}
 
-      <section>
-        <h2 className="text-sm font-semibold text-zinc-200">Wie breit war die Bewegung?</h2>
-        {breadth ? (
-          <>
-            <p className="mt-1 text-sm text-zinc-300">
-              Von <span className="tabular-nums">{breadth.n}</span> Aktien (Marktkap ≥ 2 Mrd €) waren{' '}
-              <span className={`font-medium tabular-nums ${breadth.fallingPct >= 50 ? 'text-red-400' : 'text-emerald-400'}`}>
-                {Math.round(breadth.fallingPct)} %
-              </span>{' '}
-              im Minus, die mittlere Aktie bewegte sich um{' '}
-              <span className={`tabular-nums ${pctClass(breadth.median)}`}>{signed(breadth.median)} %</span>.
-            </p>
-            <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-emerald-500/70">
-              <div className="bg-red-400/80" style={{ width: `${breadth.fallingPct}%` }} />
-            </div>
-            <p className="mt-1 text-xs text-zinc-600">
-              Alle Aktien im Universum, in Euro gerechnet. Beim letzten Handelstag fehlen Börsen, die an dem Tag nicht gehandelt haben.
-            </p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-zinc-500">Für diesen Zeitraum liegen keine Daten vor.</p>
-        )}
-      </section>
+      {briefFresh && brief && <BriefCard brief={brief} />}
 
-      <section>
-        <h2 className="text-sm font-semibold text-zinc-200">Wer war betroffen?</h2>
-        <p className="mt-0.5 text-xs text-zinc-500">
-          Mittlere Kursveränderung je Gruppe (Median, in Euro), schwächste zuerst. Die Zahl hinter dem Namen ist die Anzahl Aktien.
-        </p>
-        <div className="mt-4 grid gap-6 lg:grid-cols-2">
-          <DivergingList rows={sectors} title="Sektoren" />
-          <DivergingList rows={countries} title="Länder" />
-          {industries.length > 0 && (
-            <>
-              <DivergingList rows={industries.slice(0, 10)} title="Schwächste Branchen" hint="Branchen mit mindestens 4 Aktien" />
-              <DivergingList rows={industries.slice(-10).reverse()} title="Stärkste Branchen" hint="Branchen mit mindestens 4 Aktien" />
-            </>
-          )}
+      {breadth && (
+        <section className={`${CARD} p-4`}>
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <div className={LABEL}>Breite</div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className={`text-2xl font-semibold tabular-nums ${breadth.fallingPct >= 50 ? 'text-red-400' : 'text-emerald-400'}`}>
+                  {Math.round(breadth.fallingPct)} %
+                </span>
+                <span className="text-sm text-zinc-400">der Aktien im Minus</span>
+              </div>
+            </div>
+            <div className="text-right text-xs text-zinc-500" title={`${breadth.n} Aktien ab 2 Mrd € Marktkap, in Euro`}>
+              Median <span className={`tabular-nums ${pctClass(breadth.median)}`}>{signed(breadth.median)} %</span>
+            </div>
+          </div>
+          <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-emerald-500/60">
+            <div className="bg-red-400/80" style={{ width: `${breadth.fallingPct}%` }} />
+          </div>
+        </section>
+      )}
+
+      <section className={`${CARD} p-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className={LABEL} title="Mittlere Kursveränderung je Gruppe (Median, in Euro), schwächste zuerst">
+            Wer war betroffen?
+          </h2>
+          <div className="flex rounded-lg bg-zinc-950 p-0.5 ring-1 ring-zinc-800">
+            {(
+              [
+                ['sector', 'Sektoren'],
+                ['country', 'Länder'],
+                ['industry', 'Branchen'],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setGroupView(k)}
+                className={`rounded-md px-2.5 py-1 text-xs transition-colors ${groupView === k ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3">
+          {groupRows.length > 0 ? <DivergingList rows={groupRows} /> : <p className="text-sm text-zinc-500">Keine Daten.</p>}
         </div>
       </section>
 
-      <section>
-        <h2 className="text-sm font-semibold text-zinc-200">Größte Verlierer und Gewinner</h2>
-        <div className="mt-2 grid gap-4 sm:grid-cols-2">
-          <ul>{losers.map(stockRow)}</ul>
-          <ul>{winners.map(stockRow)}</ul>
+      <section className={`${CARD} p-4`}>
+        <h2 className={LABEL}>Größte Bewegungen</h2>
+        <div className="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          <div>
+            <div className="px-2 text-[11px] text-zinc-600">Verlierer</div>
+            <ul>{losers.map(stockRow)}</ul>
+          </div>
+          <div>
+            <div className="px-2 text-[11px] text-zinc-600">Gewinner</div>
+            <ul>{winners.map(stockRow)}</ul>
+          </div>
         </div>
       </section>
 
       {days.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-zinc-200">Auffällige Handelstage</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            Tage der letzten 3 Monate, an denen S&P 500, Nasdaq oder der Halbleiter-Index um mindestens 1,5 % bewegt haben.
-          </p>
-          <ul className="mt-2 divide-y divide-zinc-800/70 rounded-lg ring-1 ring-zinc-800">
+        <section className={`${CARD} p-4`}>
+          <h2 className={LABEL} title="Tage der letzten 3 Monate mit mindestens 1,5 % Bewegung bei S&P 500, Nasdaq oder Halbleiter-Index">
+            Auffällige Handelstage
+          </h2>
+          <ul className="mt-2 divide-y divide-zinc-800/70">
             {days.map((d) => (
-              <li key={d.date} className="flex flex-wrap items-baseline justify-between gap-x-4 px-3 py-2 text-xs">
+              <li key={d.date} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5 text-xs">
                 <span className="text-zinc-300">
-                  {new Date(d.date + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                  {new Date(d.date + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}
                 </span>
                 <span className="flex flex-wrap gap-x-3 tabular-nums">
                   {d.moves.map((m) => (
                     <span key={m.name} className="text-zinc-500">
-                      {m.name.replace(' Composite', '').replace(' (SOX)', '')}{' '}
+                      {m.name.replace(' Composite', '').replace('Halbleiter-Index (SOX)', 'Halbleiter')}{' '}
                       <span className={pctClass(m.pct)}>{signed(m.pct)} %</span>
                     </span>
                   ))}
@@ -348,11 +413,10 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
       )}
 
       {market && market.news.length > 0 && (
-        <section>
-          <h2 className="text-sm font-semibold text-zinc-200">Schlagzeilen</h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
-            Nur Titel mit Link zur Quelle. Eine Schlagzeile ist keine gesicherte Erklärung für eine Kursbewegung.
-          </p>
+        <section className={`${CARD} p-4`}>
+          <h2 className={LABEL} title="Nur Titel mit Link zur Quelle. Eine Schlagzeile ist keine gesicherte Erklärung für eine Kursbewegung.">
+            Schlagzeilen
+          </h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {[{ id: 'all', name: 'Alle' }, ...market.feeds.filter((f) => market.news.some((n) => n.s === f.id))].map((f) => (
               <button
@@ -361,38 +425,35 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
                   setFeed(f.id)
                   setNewsAll(false)
                 }}
-                className={`rounded-md px-2.5 py-1 text-xs ring-1 transition-colors ${
-                  feed === f.id ? 'bg-zinc-700 text-white ring-zinc-600' : 'text-zinc-400 ring-zinc-800 hover:text-zinc-200'
+                className={`rounded-md px-2 py-0.5 text-xs ring-1 transition-colors ${
+                  feed === f.id ? 'bg-zinc-700 text-white ring-zinc-600' : 'text-zinc-500 ring-zinc-800 hover:text-zinc-300'
                 }`}
               >
                 {f.name}
               </button>
             ))}
           </div>
-          <ul className="mt-3 divide-y divide-zinc-800/70 rounded-lg ring-1 ring-zinc-800">
+          <ul className="mt-2 divide-y divide-zinc-800/70">
             {news.slice(0, newsAll ? undefined : NEWS_VISIBLE).map((n) => (
-              <li key={n.u} className="px-3 py-2">
-                <a href={n.u} target="_blank" rel="noreferrer noopener" className="text-sm text-zinc-200 hover:text-white hover:underline">
+              <li key={n.u} className="py-2">
+                <a href={n.u} target="_blank" rel="noreferrer noopener" className="text-sm leading-snug text-zinc-200 hover:text-white hover:underline">
                   {n.t}
                 </a>
-                <div className="mt-0.5 text-xs text-zinc-600">
-                  {feedName(n.s)} ·{' '}
-                  {new Date(n.d).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                <div className="mt-0.5 text-[11px] text-zinc-600">
+                  {feedName(n.s)} · {new Date(n.d).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                 </div>
               </li>
             ))}
           </ul>
           {news.length > NEWS_VISIBLE && (
-            <button onClick={() => setNewsAll((v) => !v)} className="mt-2 text-xs text-zinc-500 underline hover:text-zinc-300">
-              {newsAll ? 'weniger anzeigen' : `alle ${news.length} anzeigen`}
+            <button onClick={() => setNewsAll((v) => !v)} className="mt-1 text-xs text-zinc-500 hover:text-zinc-300">
+              {newsAll ? 'Weniger anzeigen ▴' : `Alle ${news.length} anzeigen ▾`}
             </button>
           )}
         </section>
       )}
 
-      <p className="text-xs text-zinc-600">
-        Zahlen von Yahoo Finance, Schlagzeilen aus öffentlichen RSS-Feeds (CNBC, Tagesschau, Fed, EZB). Reine Information, keine Anlageberatung.
-      </p>
+      <p className="pb-2 text-center text-[11px] text-zinc-700">Yahoo Finance, CNBC, Tagesschau, Fed, EZB · keine Anlageberatung</p>
     </div>
   )
 }

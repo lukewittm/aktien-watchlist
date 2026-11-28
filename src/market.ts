@@ -207,6 +207,17 @@ export type BriefPeriod = '1T' | '1W' | '1M'
 
 export interface BriefContent {
   summary: string
+  /** Aktie im Spotlight: Auswahl per Regel, nur der Text kommt aus dem Modell */
+  spotlight?: {
+    ticker: string
+    name: string
+    pct: number
+    text: string
+    stuetzung: 'direkt' | 'indirekt' | 'keine'
+    news: { t: string; u: string; s: string }[]
+  }
+  /** Konzept der Woche (nur in der Wochenausgabe) */
+  lerntipp?: { thema: string; erklaerung: string }
   highlights: {
     title: string
     /** was zeigen die Zahlen */
@@ -309,4 +320,71 @@ export function correlations(series: MarketSeries[]): CorrPair[] {
     if (dx && dy) result.push({ label: p.label, note: p.note, r: num / Math.sqrt(dx * dy) })
   }
   return result
+}
+
+export interface Signal {
+  label: string
+  valueText: string
+  /** Veränderung im gewählten Zeitraum, null wenn nicht berechenbar */
+  changeText: string | null
+  note: string
+}
+
+const CYCLICAL = new Set(['Technologie', 'Industrie', 'Rohstoffe', 'Auto', 'Chemie', 'Finanzen', 'Energie'])
+const DEFENSIVE = new Set(['Versorger', 'Gesundheit', 'Kommunikation'])
+
+const fmt = (v: number, d: number) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d })
+const sgn = (v: number, d: number) => `${v > 0 ? '+' : ''}${fmt(v, d)}`
+
+/**
+ * Selbst berechnete Frühindikatoren, die Profis beobachten: Zinskurve (10 Jahre minus 3 Monate),
+ * Kupfer-Gold-Verhältnis und zyklisch minus defensiv. Identisch zur Rechnung in scripts/market-brief.mjs.
+ */
+export function computeSignals(series: MarketSeries[], moves: StockMove[], baseDate: string | null): Signal[] {
+  const by = new Map(series.map((s) => [s.symbol, s]))
+  const out: Signal[] = []
+  const tnx = by.get('^TNX')
+  const irx = by.get('^IRX')
+  if (tnx && irx) {
+    const now = tnx.history[tnx.history.length - 1][1] - irx.history[irx.history.length - 1][1]
+    const b10 = baseDate ? closeOnOrBefore(tnx.history, baseDate) : null
+    const b3 = baseDate ? closeOnOrBefore(irx.history, baseDate) : null
+    out.push({
+      label: 'Zinskurve USA',
+      valueText: `${sgn(now, 2)} Pkt.`,
+      changeText: b10 != null && b3 != null ? `${sgn(now - (b10 - b3), 2)} im Zeitraum` : null,
+      note: 'Langer (10 J.) minus kurzer (3 Mon.) US-Zins. Positiv ist normal; negativ (invers) galt historisch oft als Warnsignal für schwächere Konjunktur, ist aber kein sicherer Indikator.',
+    })
+  }
+  const cu = by.get('HG=F')
+  const au = by.get('GC=F')
+  if (cu && au) {
+    const ratio = (c: number, g: number) => (c / g) * 1000
+    const now = ratio(cu.history[cu.history.length - 1][1], au.history[au.history.length - 1][1])
+    const bc = baseDate ? closeOnOrBefore(cu.history, baseDate) : null
+    const bg = baseDate ? closeOnOrBefore(au.history, baseDate) : null
+    out.push({
+      label: 'Kupfer / Gold',
+      valueText: fmt(now, 3),
+      changeText: bc != null && bg != null ? `${sgn((now / ratio(bc, bg) - 1) * 100, 1)} % im Zeitraum` : null,
+      note: 'Kupfer steht für die Industrie, Gold für Vorsicht. Steigt das Verhältnis, deutet das eher auf Konjunkturoptimismus, fällt es, auf Vorsicht.',
+    })
+  }
+  const med = (v: number[]) => {
+    const s = [...v].sort((a, b) => a - b)
+    const m = Math.floor(s.length / 2)
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+  }
+  const cyc = moves.filter((m) => CYCLICAL.has(m.stock.sector)).map((m) => m.pct)
+  const def = moves.filter((m) => DEFENSIVE.has(m.stock.sector)).map((m) => m.pct)
+  if (cyc.length >= 10 && def.length >= 10) {
+    const d = med(cyc) - med(def)
+    out.push({
+      label: 'Zyklisch − defensiv',
+      valueText: `${sgn(d, 1)} Pkt.`,
+      changeText: null,
+      note: 'Median der Aktien konjunkturabhängiger Branchen (Technik, Industrie, Rohstoffe, Auto, Chemie, Finanzen, Energie) minus krisenfester (Versorger, Gesundheit, Kommunikation). Positiv: Anleger greifen eher zu Konjunkturwerten, negativ: eher zu Krisenfesten.',
+    })
+  }
+  return out
 }

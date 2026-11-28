@@ -10,6 +10,7 @@ import {
   loadBrief,
   loadMarket,
   notableDays,
+  computeSignals,
   correlations,
   periodChange,
   PERIOD_BRIEF_TITLE,
@@ -20,6 +21,7 @@ import {
   type BriefContent,
   type CorrPair,
   type MarketBrief,
+  type Signal,
   type MarketFile,
   type MarketPeriod,
   type MarketSeries,
@@ -222,6 +224,8 @@ const SUPPORT: Record<BriefContent['highlights'][number]['stuetzung'], { label: 
   keine: { label: 'unklar', cls: 'bg-zinc-800 text-zinc-400', hint: 'Keine passende Schlagzeile, Ursache aus den Daten nicht erkennbar' },
 }
 
+const LERN = -1
+
 function BriefCard({ title, content, dataDate }: { title: string; content: BriefContent; dataDate: string }) {
   const [open, setOpen] = useState<number | null>(null)
   return (
@@ -233,7 +237,7 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
         </span>
       </div>
       <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-zinc-100">{tidy(content.summary)}</p>
-      {content.highlights.length > 0 && (
+      {(content.highlights.length > 0 || content.lerntipp) && (
         <ul className="mt-3 divide-y divide-zinc-800/80 border-t border-zinc-800/80">
           {content.highlights.map((h, i) => {
             const sup = SUPPORT[h.stuetzung]
@@ -282,11 +286,103 @@ function BriefCard({ title, content, dataDate }: { title: string; content: Brief
               </li>
             )
           })}
+          {content.lerntipp && (
+            <li>
+              <button
+                onClick={() => setOpen(open === LERN ? null : LERN)}
+                aria-expanded={open === LERN}
+                className="flex w-full items-center justify-between gap-3 py-2.5 text-left"
+              >
+                <span className="text-sm text-zinc-200">Zusammenhang der Woche: {content.lerntipp.thema}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className="rounded bg-sky-400/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-300" title="Ein Konzept, das Profis beobachten, an den Zahlen der Woche erklärt">
+                    erklärt
+                  </span>
+                  <span className={`text-zinc-500 transition-transform ${open === LERN ? 'rotate-90' : ''}`} aria-hidden>
+                    ›
+                  </span>
+                </span>
+              </button>
+              {open === LERN && <p className="pb-3 text-sm leading-relaxed text-zinc-300">{tidy(content.lerntipp.erklaerung)}</p>}
+            </li>
+          )}
         </ul>
       )}
       <p className="mt-2 text-[11px] text-zinc-600">
         Von Claude formuliert (Stand {new Date(dataDate + 'T00:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}), Ursachen sind Vermutungen. Keine Anlageberatung.
       </p>
+    </section>
+  )
+}
+
+function SpotlightCard({ sp, onOpen }: { sp: NonNullable<BriefContent['spotlight']>; onOpen: (() => void) | null }) {
+  const sup = SUPPORT[sp.stuetzung]
+  return (
+    <section className={`${CARD} p-4`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className={LABEL}>Aktie im Spotlight</h2>
+        <span className="rounded-md bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium text-violet-300" title="Text von Claude aus den Daten formuliert, kann Fehler enthalten">
+          KI
+        </span>
+      </div>
+      <div className="mt-2 flex items-baseline justify-between gap-3">
+        <div className="min-w-0 truncate">
+          <span className="text-base font-semibold text-zinc-100">{sp.name}</span>
+          <span className="ml-2 text-xs text-zinc-500">{sp.ticker}</span>
+        </div>
+        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums ${sp.pct >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+          {signed(sp.pct)} %
+        </span>
+      </div>
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-300">{tidy(sp.text)}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${sup.cls}`} title={sup.hint}>
+          {sup.label}
+        </span>
+        {sp.news.map((n) => (
+          <a key={n.u} href={n.u} target="_blank" rel="noreferrer noopener" className="text-zinc-500 underline hover:text-zinc-300" title={n.t}>
+            {n.s}
+          </a>
+        ))}
+        {onOpen && (
+          <button onClick={onOpen} className="ml-auto text-zinc-300 hover:text-white">
+            Zur Aktie ›
+          </button>
+        )}
+      </div>
+      <p className="mt-2 text-[11px] text-zinc-600">Auswahl nach fester Regel (größte Bewegung unter bekannten Großwerten, bevorzugt wenn in den News genannt), keine Empfehlung.</p>
+    </section>
+  )
+}
+
+function SignalsCard({ signals }: { signals: Signal[] }) {
+  const [open, setOpen] = useState<string | null>(null)
+  return (
+    <section className={`${CARD} p-4`}>
+      <h2 className={LABEL} title="Selbst berechnete Kennzahlen, die Profis beobachten">
+        Frühindikatoren
+      </h2>
+      <ul className="mt-2 divide-y divide-zinc-800/70">
+        {signals.map((s) => (
+          <li key={s.label}>
+            <button
+              onClick={() => setOpen(open === s.label ? null : s.label)}
+              aria-expanded={open === s.label}
+              className="flex w-full items-baseline justify-between gap-3 py-2 text-left"
+            >
+              <span className="text-sm text-zinc-200">{s.label}</span>
+              <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums">
+                <span className="text-sm text-zinc-100">{s.valueText}</span>
+                {s.changeText && <span className="text-zinc-500">{s.changeText}</span>}
+                <span className={`text-zinc-500 transition-transform ${open === s.label ? 'rotate-90' : ''}`} aria-hidden>
+                  ›
+                </span>
+              </span>
+            </button>
+            {open === s.label && <p className="pb-3 text-xs leading-relaxed text-zinc-500">{s.note}</p>}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -340,6 +436,8 @@ const GLOSSARY: [string, string][] = [
   ['VIX', 'Angstbarometer der US-Börse: Je höher, desto nervöser die Anleger. Faustregel: unter 20 ruhig, über 30 sehr nervös.'],
   ['Zins 10 Jahre (Euro / US)', 'Rendite, die Staaten für zehnjährige Anleihen zahlen. Steigt sie, werden Kredite teurer und Anleihen für Anleger gegenüber Aktien attraktiver.'],
   ['EZB-Leitzins', 'Zins, zu dem sich Banken Geld bei der EZB leihen. Steuert die Zinsen für Sparer und Kredite im Euroraum.'],
+  ['Zinskurve', 'Vergleich von langen und kurzen Zinsen. Normal: lange Zinsen höher als kurze. Wenn kurze höher sind (invers), galt das historisch oft als Warnsignal für eine schwächere Wirtschaft.'],
+  ['Zyklisch / defensiv', 'Zyklische Branchen (z. B. Technik, Industrie) hängen stark an der Konjunktur, defensive (z. B. Versorger, Gesundheit) bleiben auch in schlechten Zeiten gefragt.'],
   ['Gold, Silber, Platin', 'Edelmetalle. Gold gilt als Wertspeicher in unsicheren Zeiten, wird aber in Dollar gehandelt. "Gold in €" zeigt den Preis für Anleger im Euroraum.'],
   ['Kupfer, Öl', 'Rohstoffe mit engem Bezug zur Konjunktur: Brauchen Firmen mehr davon, steigen die Preise meist.'],
   ['Bitcoin, Ethereum', 'Kryptowährungen: sehr stark schwankend, rund um die Uhr handelbar, ohne Zinsen oder Dividenden. Kurse in US-Dollar.'],
@@ -421,6 +519,7 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
     const f = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
     return period === '1T' ? `${f(win.to)} gegenüber ${f(win.from)}` : `${f(win.from)} → ${f(win.to)}`
   }, [win, period])
+  const signals = useMemo(() => (market ? computeSignals(market.series, moves, win?.from ?? null) : []), [market, moves, win])
   const days = useMemo(() => (market && win ? notableDays(market.series, win.from, 1.5, 4) : []), [market, win])
   // Veralteten Text nicht neben neuen Zahlen zeigen
   const briefFresh = useMemo(() => !!brief && Date.now() - new Date(brief.generatedAt).getTime() < 5 * 864e5, [brief])
@@ -436,6 +535,8 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
 
   const bySymbol = useMemo(() => new Map((market?.series ?? []).map((s) => [s.symbol, s])), [market])
   const overview = OVERVIEW.map((sym) => bySymbol.get(sym)).filter((s): s is MarketSeries => !!s)
+  const spotlight = briefFresh && brief && period !== '3M' ? brief.briefs[period]?.spotlight : undefined
+  const spotlightStock = spotlight ? stocks.find((s) => s.ticker === spotlight.ticker) : undefined
   const groupRows = condense(groupView === 'sector' ? sectors : groupView === 'country' ? countries : industries, 6)
 
   const stockRow = (m: { stock: Stock; pct: number }) => (
@@ -501,6 +602,10 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
 
           {briefFresh && brief && period !== '3M' && brief.briefs[period] && (
             <BriefCard key={period} title={PERIOD_BRIEF_TITLE[period]} content={brief.briefs[period]!} dataDate={brief.dataDate} />
+          )}
+
+          {spotlight && (
+            <SpotlightCard sp={spotlight} onOpen={spotlightStock ? () => onSelect(spotlightStock) : null} />
           )}
 
           {breadth && (
@@ -577,6 +682,7 @@ export default function MarketView({ stocks, onSelect }: { stocks: Stock[]; onSe
             </section>
           )}
 
+          {signals.length > 0 && <SignalsCard signals={signals} />}
           {corr.length > 0 && <CorrelationCard pairs={corr} />}
           <Glossary />
         </>

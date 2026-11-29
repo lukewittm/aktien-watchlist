@@ -442,7 +442,15 @@ async function askModel(text) {
 const FORBIDDEN =
   /kaufempfehlung|verkaufsempfehlung|(?:sollte[n]?|könnte[n]?|würde[n]?|rate[n]?|empfehle[n]?)\b[^.]{0,40}\b(?:kaufen|verkaufen|halten|nachkaufen|aufstocken|abstoßen|reduzieren|ausbauen|abbauen)|\b(?:jetzt|unbedingt)\s+(?:kaufen|verkaufen)|nachkaufen|aufstocken|abstoßen|gewinne? mitnehmen|kursziel|ich empfehle|günstig|überbewertet|unterbewertet|kaufgelegenheit|einstiegschance|(?:kaufen|verkaufen|halten) sie\b/i
 const NUM_REF = /Schlagzeilen?\s+(?:Nr\.\s*)?\d+(?:\s*(?:,|und|\/)\s*\d+)*/g
-const clip = (s, n) => (typeof s === 'string' ? s.replace(NUM_REF, 'Schlagzeile').replace(/\s+/g, ' ').trim().slice(0, n) : '')
+// Kürzt auf höchstens n Zeichen, aber nur am Satzende (kein Abbruch mitten im Satz)
+const clip = (s, n) => {
+  if (typeof s !== 'string') return ''
+  const t = s.replace(NUM_REF, 'Schlagzeile').replace(/\s+/g, ' ').trim()
+  if (t.length <= n) return t
+  const cut = t.slice(0, n + 1)
+  const k = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '))
+  return k > 0 ? cut.slice(0, k + 1) : t.slice(0, n)
+}
 let removed = 0
 /** Faktencheck + Empfehlungssperre je Satz */
 function clean(text, max) {
@@ -465,9 +473,9 @@ function validate(text) {
   if (!m) throw new Error('kein JSON gefunden')
   const j = JSON.parse(m[0])
   const depot = {
-    summary: clean(j.depot?.summary, 480),
-    klumpen: cleanList(j.depot?.klumpen, 3, 300),
-    zusammenhaenge: cleanList(j.depot?.zusammenhaenge, 2, 320),
+    summary: clean(j.depot?.summary, 560),
+    klumpen: cleanList(j.depot?.klumpen, 3, 400),
+    zusammenhaenge: cleanList(j.depot?.zusammenhaenge, 2, 420),
   }
   if (depot.summary.length < 40) throw new Error('Depot-Zusammenfassung fehlt oder nach Faktencheck zu kurz')
 
@@ -478,7 +486,7 @@ function validate(text) {
     const mp = modelPos.get(t) ?? {}
     out[t] = {
       signale: signalsFor(pf),
-      einordnung: clean(mp.einordnung, 420),
+      einordnung: clean(mp.einordnung, 480),
       dafuer: cleanList(mp.dafuer, 2, 240),
       dagegen: cleanList(mp.dagegen, 2, 240),
       beobachten: clean(mp.beobachten, 240),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AreaSeries, ColorType, createChart, LineSeries, type ISeriesApi } from 'lightweight-charts'
+import { AreaSeries, ColorType, createChart, LineSeries, type ISeriesApi, type Time } from 'lightweight-charts'
 import type { Position } from './depot'
 import { depotHistory } from './depotMath'
 import { shortName } from './names'
@@ -18,6 +18,24 @@ const BENCH: Record<string, { name: string; color: string }> = {
 }
 const PALETTE = ['#34d399', '#60a5fa', '#fbbf24', '#c084fc', '#fb7185', '#2dd4bf', '#fb923c', '#a3e635']
 
+const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
+/** Zeit-Achse eindeutig beschriften: Tagesmarker mit Monat (4. Nov), Monatsmarker mit Namen, Jahresmarker mit Jahr */
+function parts(t: Time): { y: number; m: number; d: number } | null {
+  if (typeof t === 'string') {
+    const [y, m, d] = t.split('-').map(Number)
+    return { y, m, d }
+  }
+  if (typeof t === 'object' && t && 'year' in t) return { y: t.year, m: t.month, d: t.day }
+  return null
+}
+function tickLabel(t: Time, type: number): string {
+  const p = parts(t)
+  if (!p) return ''
+  if (type === 0) return String(p.y)
+  if (type === 1) return MONTHS[p.m - 1]
+  return `${p.d}. ${MONTHS[p.m - 1]}`
+}
+
 const SEG = 'flex w-full rounded-lg bg-zinc-950 p-0.5 ring-1 ring-zinc-800 sm:w-auto'
 const segBtn = (on: boolean) => `flex-1 whitespace-nowrap rounded-md px-2.5 py-1 text-sm transition-colors sm:flex-none ${on ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`
 
@@ -32,6 +50,15 @@ function sliceFrom(history: Point[], months: number | null): Point[] {
   return history.slice(start)
 }
 const indexed = (pts: Point[]) => (pts.length ? pts.map(([time, v]) => ({ time, value: (v / pts[0][1]) * 100 })) : [])
+/** Datum (TT.MM.), ab dem eine Reihe erst Kurse hat, falls das deutlich nach dem Beginn des Zeitraums liegt (z. B. frisch gelistete Aktie) */
+function startsLate(pts: Point[], frame: Point[]): string | null {
+  if (!pts.length || !frame.length) return null
+  const a = new Date(pts[0][0]).getTime()
+  const b = new Date(frame[0][0]).getTime()
+  if (a - b < 5 * 864e5) return null
+  const [, m, d] = pts[0][0].split('-')
+  return `${Number(d)}.${Number(m)}.`
+}
 const change = (pts: Point[]) => (pts.length >= 2 ? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100 : null)
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')} %`
 const tone = (v: number | null) => (v == null ? 'text-zinc-500' : v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-zinc-300')
@@ -59,10 +86,10 @@ export default function DepotChart({ positions, stocks, benchmarks }: { position
   const legend = useMemo(() => {
     if (mode === 'compare')
       return [
-        { key: 'depot', name: 'Mein Depot', color: DEPOT_COLOR, chg: change(depotPts) },
-        ...benches.map(({ b, pts }) => ({ key: b.ticker, name: BENCH[b.ticker].name, color: BENCH[b.ticker].color, chg: change(pts) })),
+        { key: 'depot', name: 'Mein Depot', color: DEPOT_COLOR, chg: change(depotPts), from: null as string | null },
+        ...benches.map(({ b, pts }) => ({ key: b.ticker, name: BENCH[b.ticker].name, color: BENCH[b.ticker].color, chg: change(pts), from: null as string | null })),
       ]
-    if (mode === 'single') return singles.map((s) => ({ key: s.key, name: s.name, color: s.color, chg: change(s.pts) }))
+    if (mode === 'single') return singles.map((s) => ({ key: s.key, name: s.name, color: s.color, chg: change(s.pts), from: startsLate(s.pts, depotPts) }))
     return []
   }, [mode, depotPts, benches, singles])
 
@@ -75,7 +102,7 @@ export default function DepotChart({ positions, stocks, benchmarks }: { position
       layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#a1a1aa', attributionLogo: false },
       grid: { vertLines: { color: '#27272a' }, horzLines: { color: '#27272a' } },
       rightPriceScale: { borderColor: '#3f3f46' },
-      timeScale: { borderColor: '#3f3f46' },
+      timeScale: { borderColor: '#3f3f46', tickMarkFormatter: (t: Time, type: number) => tickLabel(t, type) },
       crosshair: { horzLine: { labelBackgroundColor: '#3f3f46' }, vertLine: { labelBackgroundColor: '#3f3f46' } },
       localization: { locale: 'de-DE' },
     })
@@ -177,6 +204,7 @@ export default function DepotChart({ positions, stocks, benchmarks }: { position
                 <span className="h-2 w-2 rounded-full" style={{ background: l.color }} />
                 <span className="text-zinc-300">{l.name}</span>
                 {l.chg != null && <span className={`tabular-nums ${tone(l.chg)}`}>{pct(l.chg)}</span>}
+                {l.from && <span className="text-zinc-600" title="Erst seit diesem Datum notiert, die Veränderung gilt ab dann">ab {l.from}</span>}
               </button>
             )
           })}

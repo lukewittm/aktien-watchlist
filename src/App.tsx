@@ -33,6 +33,13 @@ type SortKey =
 type RankMode = 'perf' | 'combined'
 type RegionFilter = Region | 'ALL'
 type View = 'top' | 'watch' | 'market'
+type WatchTab = 'depot' | 'signals' | 'analysis' | 'watched'
+const WATCH_TABS: [WatchTab, string][] = [
+  ['depot', 'Depot'],
+  ['signals', 'Signale'],
+  ['analysis', 'Analyse'],
+  ['watched', 'Beobachtet'],
+]
 
 const FIELD = 'mt-1 h-9 w-full rounded-lg bg-zinc-950 px-2.5 text-sm text-zinc-100 ring-1 ring-zinc-800 focus:outline-none focus:ring-zinc-600'
 const SEG = 'flex rounded-lg bg-zinc-950 p-0.5 ring-1 ring-zinc-800'
@@ -146,7 +153,9 @@ export default function App() {
   const [selected, setSelected] = useState<Stock | null>(null)
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(loadWatchlist)
   const depot = useDepot()
+  const [watchTab, setWatchTab] = useState<WatchTab>('depot')
   const locked = view === 'watch' && !depot.unlocked
+  const depotStocks = useMemo(() => (data ? [...data.stocks, ...(data.extras ?? [])] : []), [data])
   const [fmpKey, setFmpKeyState] = useState(getFmpKey)
   const [showKeyInput, setShowKeyInput] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -461,7 +470,7 @@ export default function App() {
                     view === 'watch' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  {depot.unlocked ? `★ Watchlist (${watchlist.length})` : '🔒 Watchlist'}
+                  {depot.unlocked ? '★ Watchlist' : '🔒 Watchlist'}
                 </button>
                 <button
                   onClick={() => setView('market')}
@@ -486,7 +495,7 @@ export default function App() {
             {view === 'market'
               ? ''
               : data
-              ? `${rows.length} ${view === 'watch' ? 'Aktien auf der Watchlist' : `von ${data.stockCount} Aktien`} · Stand ${new Date(data.fetchedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`
+              ? `${view === 'watch' ? (watchTab === 'watched' ? `${rows.length} Aktien beobachtet` : `${depot.positions?.length ?? 0} Positionen im Depot`) : `${rows.length} von ${data.stockCount} Aktien`} · Stand ${new Date(data.fetchedAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}`
               : 'Lade Kursdaten …'}
             {view !== 'market' && data && data.failedTickers.length > 0 && (
               <span className="text-amber-400"> · {data.failedTickers.length} Ticker ohne Daten</span>
@@ -567,7 +576,23 @@ export default function App() {
           <MarketView stocks={data?.stocks ?? []} onSelect={setSelected} />
         ) : (
           <>
-        <div className={`mb-4 rounded-2xl bg-zinc-900/60 p-3 ring-1 ring-white/5 ${locked ? 'hidden' : ''}`}>
+        {view === 'watch' && depot.unlocked && (
+          <div className="mb-4 flex rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800 sm:inline-flex" role="tablist" aria-label="Bereiche der Watchlist">
+            {WATCH_TABS.map(([k, label]) => (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={watchTab === k}
+                onClick={() => setWatchTab(k)}
+                className={`flex-1 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors sm:flex-none sm:px-4 ${watchTab === k ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`}
+              >
+                {label}
+                {k === 'watched' && watchlist.length > 0 && <span className="ml-1.5 text-xs text-zinc-500">{watchlist.length}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={`mb-4 rounded-2xl bg-zinc-900/60 p-3 ring-1 ring-white/5 ${locked || (view === 'watch' && watchTab !== 'watched') ? 'hidden' : ''}`}>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <input
@@ -733,19 +758,33 @@ export default function App() {
           )}
         </div>
 
-        {view === 'watch' && depot.positions && data && <DepotCard positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} onSelect={setSelected} onLock={depot.lock} />}
-        {view === 'watch' && depot.positions && data && <DepotChart positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} benchmarks={data.benchmarks} />}
-        {view === 'watch' && depot.positions && data && (
-          <DepotRadar positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} universe={data.stocks} benchmarks={data.benchmarks} onSelect={setSelected} />
+        {view === 'watch' && depot.positions && data && watchTab === 'depot' && (
+          <div className="grid items-start gap-4 lg:grid-cols-5">
+            <div className="lg:col-span-3">
+              <DepotCard positions={depot.positions} stocks={depotStocks} onSelect={setSelected} onLock={depot.lock} />
+            </div>
+            <div className="lg:col-span-2">
+              <DepotChart positions={depot.positions} stocks={depotStocks} benchmarks={data.benchmarks} />
+            </div>
+          </div>
         )}
-        {view === 'watch' && depot.positions && data && <DepotAnalysisCard analysis={depot.analysis} positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} onSelect={setSelected} />}
+        {view === 'watch' && depot.positions && data && watchTab === 'signals' && (
+          <div className="max-w-3xl">
+            <DepotRadar positions={depot.positions} stocks={depotStocks} universe={data.stocks} benchmarks={data.benchmarks} onSelect={setSelected} />
+          </div>
+        )}
+        {view === 'watch' && depot.positions && data && watchTab === 'analysis' && (
+          <div className="max-w-3xl">
+            <DepotAnalysisCard analysis={depot.analysis} positions={depot.positions} stocks={depotStocks} onSelect={setSelected} />
+          </div>
+        )}
         {locked ? (
           <LockScreen onUnlock={depot.unlock} error={depot.error} busy={depot.busy} />
-        ) : view === 'watch' && rows.length === 0 && missingWatched.length === 0 ? (
+        ) : view === 'watch' && watchTab !== 'watched' ? null : view === 'watch' && rows.length === 0 && missingWatched.length === 0 ? (
           <div className="rounded-xl ring-1 ring-zinc-800 bg-zinc-900/40 p-10 text-center text-zinc-400">
-            <p className="text-lg">Noch keine Aktien auf der Watchlist.</p>
+            <p className="text-lg">Noch nichts beobachtet.</p>
             <p className="text-sm mt-2">
-              In der Top-Performer-Liste auf den Stern (☆) klicken, um Kaufkandidaten zu sammeln.
+              In der Top-Performer-Liste auf den Stern (☆) tippen, um Aktien hier zu sammeln.
             </p>
           </div>
         ) : view === 'top' && rows.length === 0 ? (
@@ -851,7 +890,7 @@ export default function App() {
           </>
         )}
 
-        {view === 'watch' && missingWatched.length > 0 && (
+        {view === 'watch' && watchTab === 'watched' && missingWatched.length > 0 && (
           <p className="text-sm text-amber-400 mt-3">
             Ohne aktuelle Kursdaten (nicht mehr im Universum): {missingWatched.map((e) => e.ticker).join(', ')}
           </p>

@@ -165,13 +165,11 @@ export default function DepotRadar({
           Schwellen {showSettings ? '▴' : '▾'}
         </button>
       </div>
-      <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-        Gängige Profi-Kriterien je Position, positiv wie negativ, nach deinen Schwellen. Ein Signal ist ein Anlass, die eigene These zu prüfen, keine Handlungsempfehlung.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        <span className="rounded-md bg-emerald-500/10 px-2 py-1 text-emerald-300">▲ {totalPos} positive Signale</span>
-        <span className="rounded-md bg-red-500/10 px-2 py-1 text-red-300">▼ {totalNeg} negative Signale</span>
-        <span className="rounded-md bg-zinc-800 px-2 py-1 text-zinc-400">sortiert nach den meisten negativen</span>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-400">Positive und negative Signale je Position nach deinen Schwellen. Ein Anlass zum Prüfen, keine Empfehlung.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-md bg-emerald-500/10 px-2 py-1 text-emerald-300">▲ {totalPos} positive</span>
+        <span className="rounded-md bg-red-500/10 px-2 py-1 text-red-300">▼ {totalNeg} negative</span>
+        <span className="text-zinc-600">nach negativen sortiert</span>
       </div>
 
       {showSettings && (

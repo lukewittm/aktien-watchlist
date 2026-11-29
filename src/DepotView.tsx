@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { DepotAnalysis, DepotSignal, Position } from './depot'
 import { shortName } from './names'
 import type { Stock } from './types'
@@ -103,7 +103,10 @@ export function DepotCard({ positions, stocks, onSelect, onLock }: { positions: 
               <th className="hidden px-2 py-1.5 text-right font-normal sm:table-cell">Kauf</th>
               <th className="hidden px-2 py-1.5 text-right font-normal sm:table-cell">Kurs</th>
               <th className="px-2 py-1.5 text-right font-normal">Wert</th>
-              <th className="py-1.5 pl-2 text-right font-normal">Gewinn / Verlust</th>
+              <th className="py-1.5 pl-2 text-right font-normal">
+                <span className="sm:hidden">G/V</span>
+                <span className="hidden sm:inline">Gewinn / Verlust</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800/70">
@@ -159,6 +162,20 @@ function Chip({ s }: { s: DepotSignal }) {
   )
 }
 
+/** Einklappbarer Abschnitt: auf großen Bildschirmen offen, auf dem Handy zu (weniger Scrollen) */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [open] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768)
+  return (
+    <details open={open} className="group mt-3 rounded-xl ring-1 ring-white/5">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium text-zinc-200 hover:bg-zinc-900/60">
+        {title}
+        <span className="text-xs text-zinc-600 transition-transform group-open:rotate-90">▸</span>
+      </summary>
+      <div className="px-3 pb-3 pt-1">{children}</div>
+    </details>
+  )
+}
+
 function Bullets({ items }: { items: string[] }) {
   return (
     <ul className="space-y-1.5">
@@ -192,16 +209,14 @@ export function DepotAnalysisCard({ analysis, positions, stocks, onSelect }: { a
       <p className="mt-3 text-[15px] leading-relaxed text-zinc-100">{analysis.depot.summary}</p>
 
       {analysis.depot.klumpen.length > 0 && (
-        <div className="mt-4">
-          <h3 className="mb-2 text-xs font-medium text-zinc-500">Aufstellung</h3>
+        <Fold title="Aufstellung">
           <Bullets items={analysis.depot.klumpen} />
-        </div>
+        </Fold>
       )}
       {analysis.depot.zusammenhaenge.length > 0 && (
-        <div className="mt-4">
-          <h3 className="mb-2 text-xs font-medium text-zinc-500">Marktlage und Zinsen</h3>
+        <Fold title="Marktlage und Zinsen">
           <Bullets items={analysis.depot.zusammenhaenge} />
-        </div>
+        </Fold>
       )}
 
       <h3 className="mb-2 mt-5 text-xs font-medium text-zinc-500">Je Aktie</h3>

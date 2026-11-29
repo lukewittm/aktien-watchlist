@@ -18,8 +18,8 @@ const BENCH: Record<string, { name: string; color: string }> = {
 }
 const PALETTE = ['#34d399', '#60a5fa', '#fbbf24', '#c084fc', '#fb7185', '#2dd4bf', '#fb923c', '#a3e635']
 
-const SEG = 'flex rounded-lg bg-zinc-950 p-0.5 ring-1 ring-zinc-800'
-const segBtn = (on: boolean) => `whitespace-nowrap rounded-md px-2.5 py-1 text-sm transition-colors ${on ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`
+const SEG = 'flex w-full rounded-lg bg-zinc-950 p-0.5 ring-1 ring-zinc-800 sm:w-auto'
+const segBtn = (on: boolean) => `flex-1 whitespace-nowrap rounded-md px-2.5 py-1 text-sm transition-colors sm:flex-none ${on ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'}`
 
 function sliceFrom(history: Point[], months: number | null): Point[] {
   if (months == null || history.length === 0) return history
@@ -81,7 +81,7 @@ export default function DepotChart({ positions, stocks, benchmarks }: { position
     })
     seriesRef.current = {}
     const line = (key: string, color: string, data: { time: string; value: number }[], width: 1 | 2 = 2) => {
-      const s = chart.addSeries(LineSeries, { color, lineWidth: width, priceLineVisible: false, lastValueVisible: false, visible: !hidden.has(key) })
+      const s = chart.addSeries(LineSeries, { color, lineWidth: width, priceLineVisible: false, lastValueVisible: false, visible: !hidden.has(key), priceFormat: { type: 'custom', formatter: (v: number) => Math.round(v).toLocaleString('de-DE') } })
       s.setData(data)
       seriesRef.current[key] = s
     }
@@ -132,9 +132,9 @@ export default function DepotChart({ positions, stocks, benchmarks }: { position
 
   return (
     <section className="mb-4 rounded-2xl bg-zinc-900/60 p-4 ring-1 ring-white/5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Verlauf</h2>
-        <div className="flex flex-wrap items-center gap-2">
+      <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Verlauf</h2>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="contents">
           <div className={SEG}>
             {(Object.keys(MODES) as Mode[]).map((m) => (
               <button key={m} onClick={() => setMode(m)} className={segBtn(mode === m)}>

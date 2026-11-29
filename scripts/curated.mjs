@@ -326,6 +326,7 @@ export const MUST_HAVE = [
   mk('TER', 'Teradyne', 'US', 'Technologie'),
   mk('CAT', 'Caterpillar', 'US', 'Industrie'),
   mk('ASML.AS', 'ASML', 'EU', 'Technologie'),
+  mk('ANT', 'Anthropic', 'US', 'Technologie'),
 ]
 
 // Ticker, die trotz gültiger Kandidatenauflösung nicht ins Universum sollen – meist

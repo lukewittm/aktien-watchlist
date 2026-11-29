@@ -118,7 +118,7 @@ const cleanName = (n) =>
     .replace(/,?\s+(Inc|Corp|Corporation|Company|Incorporated|Ltd|Limited|plc|PLC|N\.V|S\.A|AG|SE|Holding|Holdings|Group)\.?$/i, '')
     .trim()
 
-const byTicker = new Map(prices.stocks.map((s) => [s.ticker, s]))
+const byTicker = new Map([...prices.stocks, ...(prices.extras ?? [])].map((s) => [s.ticker, s]))
 const big = prices.stocks.filter((s) => s.marketCapEUR == null || s.marketCapEUR >= 2e9)
 
 // --- Positionen --------------------------------------------------------------------------------
@@ -155,6 +155,24 @@ function peersOf(s) {
 const daysUntil = (iso) => (iso ? Math.round((new Date(iso + 'T00:00:00Z') - new Date(lastDate + 'T00:00:00Z')) / 864e5) : null)
 
 const positionFacts = held.map(({ p, s, value }) => {
+  if (s.kind === 'etc') {
+    // Rohstoff-ETC: keine Firma, daher nur Kurs-/Trenddaten (keine Bilanz-/Bewertungskennzahlen)
+    return {
+      s,
+      fund: {},
+      peMed: null,
+      gMed: null,
+      tage: null,
+      facts: {
+        ticker: s.ticker,
+        name: s.name,
+        art: 'Rohstoff-ETC: börsengehandeltes Wertpapier, das physisch hinterlegtes Edelmetall abbildet. Keine Firma, keine Gewinne, kein KGV, keine Dividende. Der Preis folgt dem Metallpreis (in US-Dollar notiert), der Euro-Kurs hängt daher auch vom Dollar ab.',
+        depot: { gewichtProzent: round((value / totalValue) * 100), gewinnVerlustSeitKaufProzent: round((s.price / p.buyPrice - 1) * 100) },
+        kurs: { '1M': perfOver(s.closes, 1), '3M': round(s.perf3m), '6M': round(s.perf6m), '12M': round(s.perf12m), abstandVon200TageLinieProzent: round(s.pctVs200d), abstandVon50TageLinieProzent: round(s.pctVs50d), positiveWochenProzent26: positiveWeeksPct(s.closes) },
+        passendeSchlagzeilen: [],
+      },
+    }
+  }
   const f = funds[s.ticker] ?? {}
   const { peers, scope } = peersOf(s)
   const peMed = median(peers.map((x) => x.peTrailing).filter((v) => v > 0))
@@ -216,6 +234,7 @@ const positionFacts = held.map(({ p, s, value }) => {
 const pctTxt = (v) => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')} %`
 function signalsFor({ s, fund: f, peMed, gMed, tage }) {
   const out = []
+  const etc = s.kind === 'etc'
   // Trend: Kurs gegenüber der 200-Tage-Linie und dem 6-Monats-Verlauf
   const v200 = s.pctVs200d
   if (v200 != null) {
@@ -223,6 +242,7 @@ function signalsFor({ s, fund: f, peMed, gMed, tage }) {
     const bad = v200 < 0 && (s.perf3m ?? 0) < 0
     out.push({ label: 'Trend', tone: good ? 'good' : bad ? 'bad' : 'warn', text: `${v200 >= 0 ? 'über' : 'unter'} der 200-Tage-Linie (${pctTxt(v200)})` })
   }
+  if (etc) return out
   // Bewertung: KGV gegenüber dem Median der Vergleichsgruppe (Beschreibung, kein Urteil "günstig/teuer")
   if (s.peTrailing != null && s.peTrailing > 0 && peMed) {
     const ratio = s.peTrailing / peMed
@@ -319,7 +339,7 @@ const seriesChange = (history, months) => {
   return base ? { last, pct: (last / base - 1) * 100, abs: last - base } : null
 }
 const macro = market.series
-  .filter((s) => ['^GSPC', '^IXIC', '^GDAXI', '^VIX', '^TNX', 'ECB:YC10', 'EURUSD=X', 'GC-EUR', 'BTC-USD'].includes(s.symbol))
+  .filter((s) => ['^GSPC', '^IXIC', '^GDAXI', '^VIX', '^TNX', 'ECB:YC10', 'EURUSD=X', 'GC-EUR', 'SI=F', 'BTC-USD'].includes(s.symbol))
   .map((s) => {
     const c = seriesChange(s.history, 1)
     return { name: s.name, stand: round(s.history.at(-1)[1], 2), einheit: s.kind === 'pts' ? 'Punkte' : 'Prozent', aenderungImMonat: c ? round(s.kind === 'pts' ? c.abs : c.pct, 2) : null }
@@ -332,7 +352,7 @@ const depotFacts = {
   groessterWert: cleanName(sortedByWeight[0].s.name),
   top3AnteilProzent: round((sum(sortedByWeight.slice(0, 3), (h) => h.value) / totalValue) * 100),
   sektoren: groupWeights((s) => s.sector),
-  laender: groupWeights((s) => s.region),
+  laender: groupWeights((s) => (s.kind === 'etc' ? 'Rohstoff-ETC' : s.region)),
   waehrungDerBoerse: groupWeights((s) => s.localCcy ?? s.currency),
   durchschnittlicheKorrelationDerAktienUntereinander: round(median(pairs.map((p) => p.korrelation)), 2),
   staerkstGekoppeltePaare: pairs.slice(0, 3),
@@ -360,6 +380,7 @@ REGELN
 - Nutze AUSSCHLIESSLICH die Daten im Block DATEN. Erfinde nichts. Rechne nicht selbst (keine Summen, Differenzen, Verhältnisse): Jede Zahl im Text muss genau so (gerundet) in DATEN vorkommen; sie werden automatisch geprüft und Sätze mit nicht auffindbaren Zahlen gelöscht.
 - KEINE Empfehlung und kein Urteil über Kaufen, Verkaufen, Halten, Nachkaufen, Aufstocken, Reduzieren oder Kursziele; keine Wörter wie "überbewertet", "günstig", "unterbewertet". Stattdessen: Argumente in beide Richtungen und Fragen. Entsprechende Sätze werden automatisch gelöscht.
 - "dafuer" = Was bei dieser Position für ein Weiterverfolgen spricht (1 bis 2 kurze Punkte). "dagegen" = Was zur Vorsicht mahnt oder Risiko ist (1 bis 2 kurze Punkte). Beides immer mit Zahlen aus DATEN belegt und ehrlich: Gibt es zu einer Seite nichts Belegbares, lass die Liste leer statt etwas zu erfinden.
+- Positionen mit "art" (Rohstoff-ETC) sind keine Firmen: erkläre in einfachen Worten, was ein ETC auf Gold/Silber ist, wovon der Preis abhängt (Metallpreis in US-Dollar, Euro/Dollar, Zinsen, Stimmung am Markt laut marktlage) und nutze nur die Kurs-/Trenddaten; keine Bewertung, keine Geschäftszahlen erfinden.
 - "einordnung": 2 Sätze: Was macht die Firma (aus beschreibungEnglisch, auf Deutsch, ohne Fachjargon) und wo steht sie gerade (Kurs, Trend, Geschäft). "beobachten": 1 Satz, worauf in den nächsten Wochen zu achten ist (Berichtstermin, Kennzahl, Marktthema aus DATEN). "frage": 1 Satz, eine Frage an den Leser, die ihm beim eigenen Entscheiden hilft (z. B. ob die ursprüngliche Idee noch gilt, was ihn umstimmen würde, ob die Positionsgröße passt).
 - Ordne die Daten in die Marktlage ein (Zinsen, Dollar, Stimmung) und erkläre kurz, wie das normalerweise auf diese Art Aktien wirkt ("normalerweise", "in der Regel"; das ist Hintergrundwissen, keine Aussage über die Ursache). Schlagzeilen nur nennen, wenn sie zur Aktie passen (Nummern in "news"); sonst keine erfinden.
 - "depot": "summary" = 2 bis 3 Sätze Gesamtbild (Entwicklung des Depots im Vergleich zum MSCI World, wo es herkommt). "klumpen" = 2 bis 3 Beobachtungen zur Aufstellung (Sektorgewichte, Anzahl Werte pro Sektor, größte Positionen, Dollar-Anteil, wie stark die Aktien gemeinsam schwanken laut Korrelation), jeweils mit Erklärung, warum das für Risiko und Schwankung relevant ist. "zusammenhaenge" = 2 Beobachtungen, wie Marktlage und Zinsen auf dieses Depot wirken könnten.

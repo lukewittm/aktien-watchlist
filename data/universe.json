@@ -13627,6 +13627,390 @@
    "name": "Zurn Elkay Water Solutions Corporation Common Stock",
    "region": "US",
    "sector": "Industrie"
+  },
+  {
+   "ticker": "ALH",
+   "name": "Alliance Laundry Holdings Inc. Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "AMTM",
+   "name": "Amentum Holdings, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "ANT",
+   "name": "Anthropic, PBC - Class A Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "CAR",
+   "name": "Avis Budget Group, Inc. - Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "BILL",
+   "name": "BILL Holdings, Inc. Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "BB",
+   "name": "BlackBerry Limited Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "BOX",
+   "name": "Box, Inc. Class A Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "BRZE",
+   "name": "Braze, Inc. - Class A Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "BCO",
+   "name": "Brinks Company (The) Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "BIP",
+   "name": "Brookfield Infrastructure Partners Inc. Class A Subordinate Voting Shares",
+   "region": "US",
+   "sector": "Versorger"
+  },
+  {
+   "ticker": "WHD",
+   "name": "Cactus, Inc. Class A Common Stock",
+   "region": "US",
+   "sector": "Energie"
+  },
+  {
+   "ticker": "CVCO",
+   "name": "Cavco Industries, Inc. - Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "SKY",
+   "name": "Champion Homes, Inc. Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "CHH",
+   "name": "Choice Hotels International, Inc. Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "CMC",
+   "name": "Commercial Metals Company Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "CON",
+   "name": "Concentra Group Holdings Parent, Inc. Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "CUZ",
+   "name": "Cousins Properties Incorporated Common Stock",
+   "region": "US",
+   "sector": "Immobilien"
+  },
+  {
+   "ticker": "DCI",
+   "name": "Donaldson Company, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "DOCS",
+   "name": "Doximity, Inc. Class A Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "EWTX",
+   "name": "Edgewise Therapeutics, Inc. - Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "ESAB",
+   "name": "ESAB Corporation Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "FND",
+   "name": "Floor & Decor Holdings, Inc. Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "FBIN",
+   "name": "Fortune Brands Innovations, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "FCN",
+   "name": "FTI Consulting, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "GHC",
+   "name": "Graham Holdings Company Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "ASR",
+   "name": "Grupo Aeroportuario del Sureste, S.A. de C.V. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "HAE",
+   "name": "Haemonetics Corporation Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "HGTY",
+   "name": "Hagerty, Inc. Class A Common Stock",
+   "region": "US",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "ICL",
+   "name": "ICL Group Ltd. Ordinary Shares",
+   "region": "US",
+   "sector": "Rohstoffe"
+  },
+  {
+   "ticker": "IMO",
+   "name": "Imperial Oil Limited Common Stock",
+   "region": "US",
+   "sector": "Energie"
+  },
+  {
+   "ticker": "ITT",
+   "name": "ITT Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "KVYO",
+   "name": "Klaviyo, Inc. Series A Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "KOD",
+   "name": "Kodiak Sciences Inc - Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "LFST",
+   "name": "LifeStance Health Group, Inc. - Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "LIVN",
+   "name": "LivaNova PLC - Ordinary Shares",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "LPX",
+   "name": "Louisiana-Pacific Corporation Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "MSM",
+   "name": "MSC Industrial Direct Company, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "MSGK",
+   "name": "MSG Knickerbockers Corp. Class A Common Stock",
+   "region": "US",
+   "sector": "Kommunikation"
+  },
+  {
+   "ticker": "EDU",
+   "name": "New Oriental Education & Technology Group, Inc. Sponsored ADR representing 10 Ordinary Share (Cayman Islands)",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "OCTV",
+   "name": "Octave Intelligence plc - Class B Ordinary Shares",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "OLLI",
+   "name": "Ollie's Bargain Outlet Holdings, Inc. - Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "OGS",
+   "name": "ONE Gas, Inc. Common Stock",
+   "region": "US",
+   "sector": "Versorger"
+  },
+  {
+   "ticker": "PSN",
+   "name": "Parsons Corporation Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "QH",
+   "name": "Quhuo Limited - Class A Ordinary Shares",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "REYN",
+   "name": "Reynolds Consumer Products Inc. - Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "SEZL",
+   "name": "Sezzle Inc. - Common Stock",
+   "region": "US",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "SITE",
+   "name": "SiteOne Landscape Supply, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "SKYD",
+   "name": "Skydance",
+   "region": "US",
+   "sector": "Kommunikation"
+  },
+  {
+   "ticker": "MWH",
+   "name": "SOLV Energy, Inc. - Class A common stock",
+   "region": "US",
+   "sector": "Versorger"
+  },
+  {
+   "ticker": "SR",
+   "name": "Spire Inc. Common Stock",
+   "region": "US",
+   "sector": "Versorger"
+  },
+  {
+   "ticker": "SUPN",
+   "name": "Supernus, Inc. - Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "SNX",
+   "name": "TD SYNNEX Corporation Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "TEVA",
+   "name": "Teva Pharmaceutical Industries Limited Ordinary Shares",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "MIDD",
+   "name": "The Middleby Corporation - Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "TNL",
+   "name": "Travel   Leisure Co. Common  Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "TREX",
+   "name": "Trex Company, Inc. Common Stock",
+   "region": "US",
+   "sector": "Industrie"
+  },
+  {
+   "ticker": "VFC",
+   "name": "V.F. Corporation Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "MTN",
+   "name": "Vail Resorts, Inc. Common Stock",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "MANE",
+   "name": "Veradermics, Incorporated Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "VNT",
+   "name": "Vontier Corporation Common Stock",
+   "region": "US",
+   "sector": "Technologie"
+  },
+  {
+   "ticker": "VYLR",
+   "name": "Vylor",
+   "region": "US",
+   "sector": "Konsum"
+  },
+  {
+   "ticker": "WAY",
+   "name": "Waystar Holding Corp. - Common Stock",
+   "region": "US",
+   "sector": "Gesundheit"
+  },
+  {
+   "ticker": "WTM",
+   "name": "White Mountains Insurance Group, Ltd. Common Stock",
+   "region": "US",
+   "sector": "Finanzen"
+  },
+  {
+   "ticker": "XMTR",
+   "name": "Xometry, Inc. - Class A Common Stock",
+   "region": "US",
+   "sector": "Industrie"
   }
  ]
 }

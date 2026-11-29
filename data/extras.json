@@ -1,0 +1,19 @@
+{
+ "comment": "Zusatzwerte nur fürs Depot (z. B. Rohstoff-ETCs): werden mit abgerufen, erscheinen aber nicht in Top-Performer, Marktüberblick und Branchenvergleich. Ausgabe: prices.json -> extras",
+ "instruments": [
+  {
+   "ticker": "PPFB.DE",
+   "name": "iShares Physical Gold ETC",
+   "region": "EU",
+   "sector": "Rohstoffe",
+   "kind": "etc"
+  },
+  {
+   "ticker": "PPFD.SG",
+   "name": "iShares Physical Silver ETC",
+   "region": "EU",
+   "sector": "Rohstoffe",
+   "kind": "etc"
+  }
+ ]
+}

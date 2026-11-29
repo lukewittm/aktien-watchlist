@@ -108,7 +108,7 @@ export function DepotCard({ positions, stocks, onSelect, onLock }: { positions: 
           </thead>
           <tbody className="divide-y divide-zinc-800/70">
             {rows.map(({ p, s, value: v, gain: g, gainPct: gp }) => (
-              <tr key={p.ticker} className={s ? 'cursor-pointer hover:bg-zinc-900/60' : ''} onClick={() => s && onSelect(s)}>
+              <tr key={p.ticker} className={s && s.kind !== 'etc' ? 'cursor-pointer hover:bg-zinc-900/60' : ''} onClick={() => s && s.kind !== 'etc' && onSelect(s)}>
                 <td className="py-2 pr-2">
                   <div className="font-medium text-zinc-100">{s ? shortName(s.name) : p.ticker}</div>
                   <div className="text-xs text-zinc-500">
@@ -255,7 +255,7 @@ export function DepotAnalysisCard({ analysis, positions, stocks, onSelect }: { a
                     {n.s}: {n.t}
                   </a>
                 ))}
-                {s && (
+                {s && s.kind !== 'etc' && (
                   <button onClick={() => onSelect(s)} className="text-xs text-zinc-500 underline hover:text-zinc-300">
                     Details und Branchenvergleich öffnen
                   </button>

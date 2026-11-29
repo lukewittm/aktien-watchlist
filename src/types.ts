@@ -7,6 +7,8 @@ export interface Stock {
   sector: string
   /** geprüfter deutscher Handelsplatz-Ticker (Kauf-Hinweis), wo vorhanden */
   deTicker?: string
+  /** 'etc': Zusatzwert nur fürs Depot (Rohstoff-ETC), keine Firma – ohne Marktkap/Kennzahlen */
+  kind?: 'etc'
   /** immer 'EUR' – alle Kurse/Performance sind nach EUR umgerechnet */
   currency: string | null
   /** Notierungswährung der Heimatbörse (Referenz) */
@@ -49,4 +51,6 @@ export interface PricesFile {
   failedTickers: string[]
   benchmarks: Benchmark[]
   stocks: Stock[]
+  /** Zusatzwerte nur fürs Depot (siehe data/extras.json), nie in Listen/Rankings verwenden */
+  extras: Stock[]
 }

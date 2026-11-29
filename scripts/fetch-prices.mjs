@@ -13,6 +13,16 @@ import YahooFinance from 'yahoo-finance2'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const universe = JSON.parse(await readFile(path.join(root, 'data/universe.json'), 'utf8')).stocks
+// Zusatzwerte (Rohstoff-ETCs o. Ä.) nur fürs Depot: werden mit abgerufen, aber getrennt ausgegeben
+const universeSet = new Set(universe.map((s) => s.ticker))
+let extras = []
+try {
+  extras = JSON.parse(await readFile(path.join(root, 'data/extras.json'), 'utf8')).instruments.filter((e) => !universeSet.has(e.ticker))
+} catch {
+  // keine extras.json: nichts zu tun
+}
+const extraSet = new Set(extras.map((e) => e.ticker))
+const allInstruments = [...universe, ...extras]
 
 const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey', 'ripHistorical'] })
 
@@ -164,14 +174,14 @@ function marketCapEUR(quote, fxHist) {
 
 console.log(`Universum: ${universe.length} Ticker. Hole FX-Historien + Quotes ...`)
 const fxHist = await fetchFxHistory()
-const quotes = await fetchQuotes(universe.map((s) => s.ticker))
+const quotes = await fetchQuotes(allInstruments.map((s) => s.ticker))
 
 console.log('Hole Kurshistorien (Umrechnung nach EUR) ...')
 let done = 0
-const stocks = await mapLimit(universe, CONCURRENCY, async (stock) => {
+const stocks = await mapLimit(allInstruments, CONCURRENCY, async (stock) => {
   let history = await fetchHistory(stock.ticker)
   done++
-  if (done % 50 === 0) console.log(`  ${done}/${universe.length}`)
+  if (done % 50 === 0) console.log(`  ${done}/${allInstruments.length}`)
   if (!history) return { ...stock, failed: true }
 
   const quote = quotes[stock.ticker]
@@ -237,14 +247,16 @@ for (const b of BENCHMARKS) {
 }
 
 const failed = stocks.filter((s) => s.failed)
-const ok = stocks.filter((s) => !s.failed)
+const okAll = stocks.filter((s) => !s.failed)
+const ok = okAll.filter((s) => !extraSet.has(s.ticker))
+const okExtras = okAll.filter((s) => extraSet.has(s.ticker))
 
 // Gemeinsame Datums-Achse statt pro Ticker wiederholter Datumsstrings: history macht
 // >90% der Dateigröße aus (1010 Ticker × ~265 Tage), das drückt die gzip-Größe um ~55%
 // (1,64 MB -> 0,75 MB, gemessen), ohne dass sich am Frontend-Verhalten etwas ändert –
 // src/hydrate.ts baut daraus wieder [Datum, Kurs]-Paare.
 const dateSet = new Set()
-for (const s of ok) for (const [d] of s.history) dateSet.add(d)
+for (const s of okAll) for (const [d] of s.history) dateSet.add(d)
 for (const b of benchmarks) for (const [d] of b.history) dateSet.add(d)
 const dates = [...dateSet].sort()
 
@@ -261,6 +273,7 @@ function toCloses(history) {
 }
 
 const okCompact = ok.map(({ history, ...rest }) => ({ ...rest, closes: toCloses(history) }))
+const extrasCompact = okExtras.map(({ history, ...rest }) => ({ ...rest, closes: toCloses(history) }))
 const benchmarksCompact = benchmarks.map(({ history, ...rest }) => ({ ...rest, closes: toCloses(history) }))
 
 const out = {
@@ -271,6 +284,7 @@ const out = {
   failedTickers: failed.map((s) => s.ticker),
   benchmarks: benchmarksCompact,
   stocks: okCompact,
+  extras: extrasCompact,
 }
 
 const outDir = path.join(root, 'public/data')

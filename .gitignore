@@ -25,3 +25,6 @@ dist-ssr
 public/data/fundamentals.json
 public/data/market.json
 public/data/market-brief.json
+
+# Depot: Klartext nur lokal, im Repo liegt nur die verschlüsselte Datei public/data/depot.enc.json
+data/depot.private.json

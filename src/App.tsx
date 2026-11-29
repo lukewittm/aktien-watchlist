@@ -9,6 +9,8 @@ import { getNewcomers, rememberTop } from './newInTop'
 import { countryCodeOf, countryOf, HIGH_INFLATION_COUNTRY_CODES } from './country'
 import MarketView from './MarketView'
 import { shortName } from './names'
+import { DepotCard, LockScreen } from './DepotView'
+import { useDepot } from './useDepot'
 import type { Benchmark, PricesFile, Region, Stock } from './types'
 
 type PerfKey = 'perf3m' | 'perf6m' | 'perf12m'
@@ -141,6 +143,8 @@ export default function App() {
   const [sortAsc, setSortAsc] = useState(false)
   const [selected, setSelected] = useState<Stock | null>(null)
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(loadWatchlist)
+  const depot = useDepot()
+  const locked = view === 'watch' && !depot.unlocked
   const [fmpKey, setFmpKeyState] = useState(getFmpKey)
   const [showKeyInput, setShowKeyInput] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -437,7 +441,7 @@ export default function App() {
         <header className="mb-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              {view === 'top' ? 'Top-Performer' : view === 'watch' ? 'Meine Watchlist' : 'Markt'}
+              {view === 'top' ? 'Top-Performer' : view === 'watch' ? (depot.unlocked ? 'Meine Watchlist' : 'Watchlist') : 'Markt'}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex max-w-full flex-wrap rounded-lg bg-zinc-900 p-1 ring-1 ring-zinc-800">
@@ -455,7 +459,7 @@ export default function App() {
                     view === 'watch' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
-                  ★ Watchlist ({watchlist.length})
+                  {depot.unlocked ? `★ Watchlist (${watchlist.length})` : '🔒 Watchlist'}
                 </button>
                 <button
                   onClick={() => setView('market')}
@@ -476,7 +480,7 @@ export default function App() {
               </button>
             </div>
           </div>
-          <p className={`text-sm text-zinc-400 mt-1 ${view === 'market' ? 'hidden' : ''}`}>
+          <p className={`text-sm text-zinc-400 mt-1 ${view === 'market' || locked ? 'hidden' : ''}`}>
             {view === 'market'
               ? ''
               : data
@@ -561,7 +565,7 @@ export default function App() {
           <MarketView stocks={data?.stocks ?? []} onSelect={setSelected} />
         ) : (
           <>
-        <div className="mb-4 rounded-2xl bg-zinc-900/60 p-3 ring-1 ring-white/5">
+        <div className={`mb-4 rounded-2xl bg-zinc-900/60 p-3 ring-1 ring-white/5 ${locked ? 'hidden' : ''}`}>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <input
@@ -727,7 +731,10 @@ export default function App() {
           )}
         </div>
 
-        {view === 'watch' && rows.length === 0 && missingWatched.length === 0 ? (
+        {view === 'watch' && depot.positions && data && <DepotCard positions={depot.positions} stocks={data.stocks} onSelect={setSelected} onLock={depot.lock} />}
+        {locked ? (
+          <LockScreen onUnlock={depot.unlock} error={depot.error} busy={depot.busy} />
+        ) : view === 'watch' && rows.length === 0 && missingWatched.length === 0 ? (
           <div className="rounded-xl ring-1 ring-zinc-800 bg-zinc-900/40 p-10 text-center text-zinc-400">
             <p className="text-lg">Noch keine Aktien auf der Watchlist.</p>
             <p className="text-sm mt-2">
@@ -820,7 +827,7 @@ export default function App() {
                     months={months}
                     onSelect={setSelected}
                     watched={watchedTickers.has(s.ticker)}
-                    onToggleWatch={toggleWatch}
+                    onToggleWatch={depot.unlocked ? toggleWatch : undefined}
                     entry={view === 'watch' ? watchlist.find((e) => e.ticker === s.ticker) : undefined}
                     onNote={setNote}
                     benchmarks={tableBenchmarks}
@@ -853,7 +860,7 @@ export default function App() {
           fmpKey={fmpKey}
           onClose={() => setSelected(null)}
           watched={watchedTickers.has(selected.ticker)}
-          onToggleWatch={() => toggleWatch(selected.ticker)}
+          onToggleWatch={depot.unlocked ? () => toggleWatch(selected.ticker) : undefined}
           allStocks={data?.stocks ?? []}
           onSelectStock={setSelected}
         />
@@ -938,7 +945,7 @@ function Row({
   months: number
   onSelect: (s: Stock) => void
   watched: boolean
-  onToggleWatch: (ticker: string) => void
+  onToggleWatch?: (ticker: string) => void
   entry?: WatchlistEntry
   onNote: (ticker: string, note: string) => void
   benchmarks: Benchmark[]
@@ -952,7 +959,7 @@ function Row({
   return (
     <tr className="group hover:bg-zinc-900/60 cursor-pointer" onClick={() => onSelect(stock)}>
       <td className="sticky left-0 z-10 w-8 bg-zinc-950 px-2 py-2 group-hover:bg-zinc-900">
-        <button
+        {onToggleWatch && <button
           onClick={(e) => {
             e.stopPropagation()
             onToggleWatch(stock.ticker)
@@ -962,7 +969,7 @@ function Row({
           title={watched ? 'Von Watchlist entfernen' : 'Zur Watchlist hinzufügen'}
         >
           {watched ? '★' : '☆'}
-        </button>
+        </button>}
       </td>
       <td className="sticky left-8 z-10 max-w-[104px] border-r sm:max-w-[150px] border-zinc-800/70 bg-zinc-950 px-2 py-2 shadow-[6px_0_6px_-6px_rgba(0,0,0,0.5)] group-hover:bg-zinc-900">
         <div className="truncate font-medium text-zinc-100" title={stock.name}>

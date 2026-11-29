@@ -72,7 +72,7 @@ export default function StockDetail({
   fmpKey: string
   onClose: () => void
   watched: boolean
-  onToggleWatch: () => void
+  onToggleWatch?: () => void
   allStocks: Stock[]
   onSelectStock: (s: Stock) => void
 }) {
@@ -317,7 +317,7 @@ export default function StockDetail({
                 </div>
               )}
             </div>
-            <button
+            {onToggleWatch && <button
               onClick={onToggleWatch}
               className={`rounded-lg px-3 py-2 text-sm font-medium ring-1 transition-colors ${
                 watched
@@ -326,7 +326,7 @@ export default function StockDetail({
               }`}
             >
               {watched ? '★ Auf Watchlist' : '☆ Zur Watchlist'}
-            </button>
+            </button>}
             <button
               onClick={onClose}
               className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"

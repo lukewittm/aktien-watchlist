@@ -9,7 +9,7 @@ import { getNewcomers, rememberTop } from './newInTop'
 import { countryCodeOf, countryOf, HIGH_INFLATION_COUNTRY_CODES } from './country'
 import MarketView from './MarketView'
 import { shortName } from './names'
-import { DepotCard, LockScreen } from './DepotView'
+import { DepotAnalysisCard, DepotCard, LockScreen } from './DepotView'
 import { useDepot } from './useDepot'
 import type { Benchmark, PricesFile, Region, Stock } from './types'
 
@@ -732,6 +732,7 @@ export default function App() {
         </div>
 
         {view === 'watch' && depot.positions && data && <DepotCard positions={depot.positions} stocks={data.stocks} onSelect={setSelected} onLock={depot.lock} />}
+        {view === 'watch' && depot.positions && data && <DepotAnalysisCard analysis={depot.analysis} positions={depot.positions} stocks={data.stocks} onSelect={setSelected} />}
         {locked ? (
           <LockScreen onUnlock={depot.unlock} error={depot.error} busy={depot.busy} />
         ) : view === 'watch' && rows.length === 0 && missingWatched.length === 0 ? (

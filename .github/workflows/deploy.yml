@@ -92,6 +92,30 @@ jobs:
         with:
           path: public/data/market-brief.json
           key: brief-${{ github.run_id }}
+      # KI-Depotcheck (persönlicher Bereich): entschlüsselt public/data/depot.enc.json mit dem Code aus
+      # dem Secret DEPOT_PIN, lässt Claude Einordnungen schreiben (scripts/depot-brief.mjs) und
+      # verschlüsselt das Ergebnis wieder mit demselben Code. Das Skript schreibt keine Depotinhalte
+      # ins Log (Logs sind öffentlich). Ohne Secret DEPOT_PIN oder Token wird der Schritt übersprungen.
+      - uses: actions/cache/restore@v4
+        with:
+          path: public/data/depot-analysis.enc.json
+          key: depot-none
+          restore-keys: depot-
+      - id: depotbrief
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DEPOT_PIN: ${{ secrets.DEPOT_PIN }}
+        run: |
+          if [ -z "$DEPOT_PIN" ] || [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then echo "Secret DEPOT_PIN oder CLAUDE_CODE_OAUTH_TOKEN nicht gesetzt - uebersprungen"; exit 0; fi
+          command -v claude >/dev/null || npm install -g @anthropic-ai/claude-code
+          npm run depot:brief
+      - if: steps.depotbrief.outcome == 'success' && github.event_name != 'push' && hashFiles('public/data/depot-analysis.enc.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: public/data/depot-analysis.enc.json
+          key: depot-${{ github.run_id }}
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

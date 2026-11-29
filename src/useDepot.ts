@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { clearPin, decryptDepot, storePin, storedPin, WrongPinError, type Position } from './depot'
+import { clearPin, decryptDepot, loadDepotAnalysis, storePin, storedPin, WrongPinError, type DepotAnalysis, type Position } from './depot'
 
 /** Hält das entschlüsselte Depot; null = gesperrt. */
 export function useDepot() {
   const [positions, setPositions] = useState<Position[] | null>(null)
+  const [analysis, setAnalysis] = useState<DepotAnalysis | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -13,6 +14,7 @@ export function useDepot() {
     try {
       setPositions(await decryptDepot(pin))
       storePin(pin, remember)
+      void loadDepotAnalysis(pin).then(setAnalysis)
     } catch (e) {
       clearPin()
       setError(e instanceof WrongPinError ? 'Falscher Code' : 'Depot konnte nicht geladen werden')
@@ -30,7 +32,8 @@ export function useDepot() {
   function lock() {
     clearPin()
     setPositions(null)
+    setAnalysis(null)
   }
 
-  return { positions, unlocked: positions !== null, error, busy, unlock, lock }
+  return { positions, analysis, unlocked: positions !== null, error, busy, unlock, lock }
 }

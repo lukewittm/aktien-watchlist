@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "build:universe": "node scripts/build-universe.mjs",
     "validate": "node scripts/validate-prices.mjs",
-    "depot": "node scripts/depot-encrypt.mjs"
+    "depot": "node scripts/depot-encrypt.mjs",
+    "depot:brief": "node scripts/depot-brief.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.2",

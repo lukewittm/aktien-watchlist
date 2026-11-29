@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Position } from './depot'
+import type { DepotAnalysis, DepotSignal, Position } from './depot'
 import { shortName } from './names'
 import type { Stock } from './types'
 
@@ -139,6 +139,161 @@ export function DepotCard({ positions, stocks, onSelect, onLock }: { positions: 
         </table>
       </div>
       <p className="mt-3 text-[11px] text-zinc-600">Kurse in Euro (Umrechnung zum jeweiligen Tageskurs), ohne Gebühren und Steuern.</p>
+    </section>
+  )
+}
+
+const CHIP: Record<DepotSignal['tone'], string> = {
+  good: 'bg-emerald-500/10 text-emerald-300',
+  warn: 'bg-amber-500/10 text-amber-300',
+  bad: 'bg-red-500/10 text-red-300',
+  neutral: 'bg-zinc-800 text-zinc-300',
+}
+
+function Chip({ s }: { s: DepotSignal }) {
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] ${CHIP[s.tone]}`}>
+      <span className="opacity-70">{s.label}</span>
+      <span className="hidden sm:inline">{s.text}</span>
+    </span>
+  )
+}
+
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-1.5">
+      {items.map((t, i) => (
+        <li key={i} className="flex gap-2 text-sm leading-relaxed text-zinc-300">
+          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-600" />
+          <span>{t}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** KI-Depotcheck: Einordnung je Aktie und fürs Gesamtdepot (Entscheidungshilfe, keine Anlageberatung) */
+export function DepotAnalysisCard({ analysis, positions, stocks, onSelect }: { analysis: DepotAnalysis | null; positions: Position[]; stocks: Stock[]; onSelect: (s: Stock) => void }) {
+  if (!analysis) {
+    return (
+      <section className={`${CARD} mb-4 p-4 text-sm text-zinc-500`}>
+        Der KI-Depotcheck ist noch nicht erstellt. Er wird beim nächsten automatischen Lauf angelegt.
+      </section>
+    )
+  }
+  const by = new Map(stocks.map((s) => [s.ticker, s]))
+  const shown = positions.filter((p) => analysis.positionen[p.ticker])
+  return (
+    <section className={`${CARD} mb-4 p-4`}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-500">Depotcheck</h2>
+        <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">KI</span>
+      </div>
+      <p className="mt-3 text-[15px] leading-relaxed text-zinc-100">{analysis.depot.summary}</p>
+
+      {analysis.depot.klumpen.length > 0 && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-xs font-medium text-zinc-500">Aufstellung</h3>
+          <Bullets items={analysis.depot.klumpen} />
+        </div>
+      )}
+      {analysis.depot.zusammenhaenge.length > 0 && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-xs font-medium text-zinc-500">Marktlage und Zinsen</h3>
+          <Bullets items={analysis.depot.zusammenhaenge} />
+        </div>
+      )}
+
+      <h3 className="mb-2 mt-5 text-xs font-medium text-zinc-500">Je Aktie</h3>
+      <div className="divide-y divide-zinc-800/70 rounded-xl ring-1 ring-white/5">
+        {shown.map((p) => {
+          const a = analysis.positionen[p.ticker]
+          const s = by.get(p.ticker)
+          return (
+            <details key={p.ticker} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 hover:bg-zinc-900/60">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-zinc-100">{s ? shortName(s.name) : p.ticker}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {a.signale.map((g) => (
+                      <Chip key={g.label} s={g} />
+                    ))}
+                  </div>
+                </div>
+                <span className="shrink-0 text-xs text-zinc-600 transition-transform group-open:rotate-90">▸</span>
+              </summary>
+              <div className="space-y-3 px-3 pb-3 pt-1 text-sm">
+                {a.einordnung && <p className="leading-relaxed text-zinc-300">{a.einordnung}</p>}
+                <div className="flex flex-wrap gap-1 sm:hidden">
+                  {a.signale.map((g) => (
+                    <span key={g.label} className={`rounded-md px-1.5 py-0.5 text-[11px] ${CHIP[g.tone]}`}>
+                      {g.label}: {g.text}
+                    </span>
+                  ))}
+                </div>
+                {(a.dafuer.length > 0 || a.dagegen.length > 0) && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <div className="mb-1 text-xs font-medium text-emerald-400/90">Was dafür spricht</div>
+                      {a.dafuer.length ? <Bullets items={a.dafuer} /> : <p className="text-xs text-zinc-600">nichts Belegbares</p>}
+                    </div>
+                    <div>
+                      <div className="mb-1 text-xs font-medium text-amber-400/90">Was zur Vorsicht mahnt</div>
+                      {a.dagegen.length ? <Bullets items={a.dagegen} /> : <p className="text-xs text-zinc-600">nichts Belegbares</p>}
+                    </div>
+                  </div>
+                )}
+                {a.beobachten && (
+                  <p className="text-zinc-400">
+                    <span className="text-zinc-500">Worauf achten: </span>
+                    {a.beobachten}
+                  </p>
+                )}
+                {a.frage && <p className="rounded-lg bg-zinc-950/60 px-3 py-2 italic text-zinc-300">{a.frage}</p>}
+                {a.news.map((n) => (
+                  <a key={n.u} href={n.u} target="_blank" rel="noreferrer" className="block truncate text-xs text-zinc-500 underline hover:text-zinc-300">
+                    {n.s}: {n.t}
+                  </a>
+                ))}
+                {s && (
+                  <button onClick={() => onSelect(s)} className="text-xs text-zinc-500 underline hover:text-zinc-300">
+                    Details und Branchenvergleich öffnen
+                  </button>
+                )}
+              </div>
+            </details>
+          )
+        })}
+      </div>
+
+      {analysis.ideen.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-5 text-xs font-medium text-zinc-500">Zum Anschauen: Lücken im Depot</h3>
+          <p className="mb-2 text-xs text-zinc-600">Sektoren ohne Aktie im Depot, je ein Wert mit stabilem Aufwärtstrend nach fester Regel. Keine Empfehlung.</p>
+          <div className="divide-y divide-zinc-800/70 rounded-xl ring-1 ring-white/5">
+            {analysis.ideen.map((i) => {
+              const s = by.get(i.ticker)
+              return (
+                <div key={i.ticker} className={`px-3 py-2.5 ${s ? 'cursor-pointer hover:bg-zinc-900/60' : ''}`} onClick={() => s && onSelect(s)}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div className="text-sm font-medium text-zinc-100">
+                      {i.name} <span className="text-xs font-normal text-zinc-500">{i.ticker} · {i.sektor}</span>
+                    </div>
+                    <div className="whitespace-nowrap text-xs tabular-nums text-zinc-500">
+                      {i.perf6m != null && <span className={tone(i.perf6m)}>{pct(i.perf6m)}</span>} <span className="text-zinc-600">6M</span>
+                    </div>
+                  </div>
+                  <p className="mt-1 text-sm leading-relaxed text-zinc-400">{i.warum}</p>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      <p className="mt-4 text-[11px] leading-relaxed text-zinc-600">
+        Keine Anlageberatung. Automatisch aus Kennzahlen und Schlagzeilen erzeugt (Stand {analysis.dataDate.split('-').reverse().join('.')}); Zahlen werden geprüft, Fehler sind trotzdem möglich. Die Ampeln beschreiben nur Kennzahlen im Vergleich zur Branche, sie bewerten nicht, ob eine Aktie gut oder schlecht ist.
+      </p>
     </section>
   )
 }

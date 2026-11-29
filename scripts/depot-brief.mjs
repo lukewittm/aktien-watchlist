@@ -200,7 +200,7 @@ const positionFacts = held.map(({ p, s, value }) => {
         '12M': round(s.perf12m),
         abstandVon200TageLinieProzent: round(s.pctVs200d),
         abstandVon50TageLinieProzent: round(s.pctVs50d),
-        abstandVom52WochenHochProzent: s.high52w ? round((s.localPrice / s.high52w - 1) * 100) : null,
+        abstandVom52WochenHochProzent: s.high52w ? round((s.price / s.high52w - 1) * 100) : null,
         sektorMedian3M: round(sectorMed3m),
         positiveWochenProzent26: positiveWeeksPct(s.closes),
       },

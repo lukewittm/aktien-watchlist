@@ -32,7 +32,8 @@ const tryRead = async (f) => {
   }
 }
 
-const pin = process.env.DEPOT_PIN
+// Leerzeichen/Zeilenumbrüche am Rand (z. B. beim Setzen des Secrets) ignorieren
+const pin = process.env.DEPOT_PIN?.trim()
 if (!pin) {
   console.log('Kein DEPOT_PIN gesetzt – Depotcheck übersprungen.')
   process.exit(0)
@@ -43,10 +44,15 @@ if (!process.env.DEPOT_DRY && !process.env.DEPOT_STUB && !process.env.CLAUDE_COD
 }
 
 let positions
+const depotFile = await tryRead('depot.enc.json')
+if (!depotFile) {
+  console.error('Depot-Datei public/data/depot.enc.json fehlt.')
+  process.exit(1)
+}
 try {
-  positions = (await decryptJson(pin, await read('depot.enc.json'))).positions
+  positions = (await decryptJson(pin, depotFile)).positions
 } catch {
-  console.error('Depot konnte nicht entschlüsselt werden (Code falsch oder Datei fehlt).')
+  console.error(`Depot konnte nicht entschlüsselt werden: Der Code im Secret DEPOT_PIN passt nicht (Länge ${pin.length} Zeichen).`)
   process.exit(1)
 }
 

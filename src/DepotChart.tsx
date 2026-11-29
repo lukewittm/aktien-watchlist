@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AreaSeries, ColorType, createChart, LineSeries, type ISeriesApi } from 'lightweight-charts'
 import type { Position } from './depot'
+import { depotHistory } from './depotMath'
 import { shortName } from './names'
 import type { Benchmark, Stock } from './types'
 
@@ -34,39 +35,6 @@ const indexed = (pts: Point[]) => (pts.length ? pts.map(([time, v]) => ({ time, 
 const change = (pts: Point[]) => (pts.length >= 2 ? (pts[pts.length - 1][1] / pts[0][1] - 1) * 100 : null)
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')} %`
 const tone = (v: number | null) => (v == null ? 'text-zinc-500' : v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-zinc-300')
-
-/**
- * Depotwert über die Zeit mit den heutigen Stückzahlen, rückwirkend gerechnet (echte Kaufzeitpunkte sind nicht
- * hinterlegt). Tagesrenditen werden verkettet: eine Position zählt erst ab ihrem ersten Kurs mit (z. B. frisch
- * gelistete Aktien), ohne dass der Verlauf der anderen abgeschnitten wird oder springt. Der Verlauf endet beim
- * heutigen Depotwert.
- */
-function depotHistory(positions: Position[], stocks: Stock[]): Point[] {
-  const by = new Map(stocks.map((s) => [s.ticker, s]))
-  const items = positions.flatMap((p) => {
-    const s = by.get(p.ticker)
-    return s ? [{ shares: p.shares, m: new Map(s.history), last: s.price }] : []
-  })
-  if (!items.length) return []
-  const dates = [...new Set(items.flatMap((i) => [...i.m.keys()]))].sort()
-  const idx: number[] = [100]
-  for (let k = 1; k < dates.length; k++) {
-    let num = 0
-    let den = 0
-    for (const { shares, m } of items) {
-      const a = m.get(dates[k - 1])
-      const b = m.get(dates[k])
-      if (a != null && b != null) {
-        den += shares * a
-        num += shares * b
-      }
-    }
-    idx.push(idx[k - 1] * (den > 0 ? num / den : 1))
-  }
-  const today = items.reduce((sum, i) => sum + i.shares * i.last, 0)
-  const scale = today / idx[idx.length - 1]
-  return dates.map((d, k) => [d, idx[k] * scale] as Point)
-}
 
 export default function DepotChart({ positions, stocks, benchmarks }: { positions: Position[]; stocks: Stock[]; benchmarks: Benchmark[] }) {
   const [frame, setFrame] = useState<Frame>('6M')

@@ -12,6 +12,7 @@ import { shortName } from './names'
 import { DepotAnalysisCard, DepotCard, LockScreen } from './DepotView'
 import { useDepot } from './useDepot'
 import DepotChart from './DepotChart'
+import DepotRadar from './DepotRadar'
 import type { Benchmark, PricesFile, Region, Stock } from './types'
 
 type PerfKey = 'perf3m' | 'perf6m' | 'perf12m'
@@ -734,6 +735,9 @@ export default function App() {
 
         {view === 'watch' && depot.positions && data && <DepotCard positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} onSelect={setSelected} onLock={depot.lock} />}
         {view === 'watch' && depot.positions && data && <DepotChart positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} benchmarks={data.benchmarks} />}
+        {view === 'watch' && depot.positions && data && (
+          <DepotRadar positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} universe={data.stocks} benchmarks={data.benchmarks} onSelect={setSelected} />
+        )}
         {view === 'watch' && depot.positions && data && <DepotAnalysisCard analysis={depot.analysis} positions={depot.positions} stocks={[...data.stocks, ...(data.extras ?? [])]} onSelect={setSelected} />}
         {locked ? (
           <LockScreen onUnlock={depot.unlock} error={depot.error} busy={depot.busy} />

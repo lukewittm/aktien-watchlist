@@ -294,7 +294,24 @@ for (let i = 0; i < held.length; i++)
 pairs.sort((x, y) => y.korrelation - x.korrelation)
 
 // Depotwert mit heutigen Stückzahlen rückwirkend (Entwicklung des heutigen Depots, nicht deiner echten Käufe)
-const depotSeries = dates.map((_, i) => (held.every((h) => h.s.closes[i]) ? sum(held, (h) => h.p.shares * h.s.closes[i]) : null))
+// Tagesrenditen verkettet: eine Position zählt erst ab ihrem ersten Kurs mit (frisch gelistete Aktien kürzen den Verlauf nicht)
+const depotSeries = (() => {
+  const out = [100]
+  for (let i = 1; i < dates.length; i++) {
+    let num = 0
+    let den = 0
+    for (const h of held) {
+      const a = h.s.closes[i - 1]
+      const b = h.s.closes[i]
+      if (a && b) {
+        den += h.p.shares * a
+        num += h.p.shares * b
+      }
+    }
+    out.push(out[i - 1] * (den > 0 ? num / den : 1))
+  }
+  return out
+})()
 const depotPerf = (m) => {
   const i = idxMonthsAgo(m)
   return i >= 0 && depotSeries[i] && depotSeries[lastIdx] ? round((depotSeries[lastIdx] / depotSeries[i] - 1) * 100) : null
@@ -485,7 +502,8 @@ let content
 try {
   content = validate(await askModel(prompt))
 } catch (e) {
-  console.error(`Depotcheck fehlgeschlagen: ${e.message}`)
+  // JSON.parse-Fehler zitieren Teile der Modellantwort: nie ins (öffentliche) CI-Log schreiben
+  console.error(`Depotcheck fehlgeschlagen: ${e instanceof SyntaxError ? 'Antwort war kein gültiges JSON' : e.message}`)
   process.exit(1)
 }
 

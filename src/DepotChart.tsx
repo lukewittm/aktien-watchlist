@@ -35,30 +35,37 @@ const change = (pts: Point[]) => (pts.length >= 2 ? (pts[pts.length - 1][1] / pt
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')} %`
 const tone = (v: number | null) => (v == null ? 'text-zinc-500' : v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-zinc-300')
 
-/** Depotwert über die Zeit: gleiche Stückzahlen wie heute, rückwirkend gerechnet (echte Kaufzeitpunkte sind nicht hinterlegt) */
+/**
+ * Depotwert über die Zeit mit den heutigen Stückzahlen, rückwirkend gerechnet (echte Kaufzeitpunkte sind nicht
+ * hinterlegt). Tagesrenditen werden verkettet: eine Position zählt erst ab ihrem ersten Kurs mit (z. B. frisch
+ * gelistete Aktien), ohne dass der Verlauf der anderen abgeschnitten wird oder springt. Der Verlauf endet beim
+ * heutigen Depotwert.
+ */
 function depotHistory(positions: Position[], stocks: Stock[]): Point[] {
   const by = new Map(stocks.map((s) => [s.ticker, s]))
-  const maps = positions.flatMap((p) => {
+  const items = positions.flatMap((p) => {
     const s = by.get(p.ticker)
-    return s ? [{ shares: p.shares, m: new Map(s.history) }] : []
+    return s ? [{ shares: p.shares, m: new Map(s.history), last: s.price }] : []
   })
-  if (!maps.length) return []
-  const first = by.get(positions.find((p) => by.has(p.ticker))!.ticker)!
-  const out: Point[] = []
-  for (const [date] of first.history) {
-    let sum = 0
-    let ok = true
-    for (const { shares, m } of maps) {
-      const v = m.get(date)
-      if (v == null) {
-        ok = false
-        break
+  if (!items.length) return []
+  const dates = [...new Set(items.flatMap((i) => [...i.m.keys()]))].sort()
+  const idx: number[] = [100]
+  for (let k = 1; k < dates.length; k++) {
+    let num = 0
+    let den = 0
+    for (const { shares, m } of items) {
+      const a = m.get(dates[k - 1])
+      const b = m.get(dates[k])
+      if (a != null && b != null) {
+        den += shares * a
+        num += shares * b
       }
-      sum += shares * v
     }
-    if (ok) out.push([date, sum])
+    idx.push(idx[k - 1] * (den > 0 ? num / den : 1))
   }
-  return out
+  const today = items.reduce((sum, i) => sum + i.shares * i.last, 0)
+  const scale = today / idx[idx.length - 1]
+  return dates.map((d, k) => [d, idx[k] * scale] as Point)
 }
 
 export default function DepotChart({ positions, stocks, benchmarks }: { positions: Position[]; stocks: Stock[]; benchmarks: Benchmark[] }) {
@@ -127,7 +134,12 @@ export default function DepotChart({ positions, stocks, benchmarks }: { position
       for (const s of singles) line(s.key, s.color, indexed(s.pts), 1)
     }
     chart.timeScale().fitContent()
-    return () => chart.remove()
+    // nach dem ersten Layout noch einmal einpassen (Container-Breite kann sich direkt nach dem Einblenden noch ändern)
+    const raf = requestAnimationFrame(() => chart.timeScale().fitContent())
+    return () => {
+      cancelAnimationFrame(raf)
+      chart.remove()
+    }
     // hidden bewusst nicht in den Deps: Sichtbarkeit wird ohne Neuaufbau umgeschaltet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, depotPts, benches, singles])

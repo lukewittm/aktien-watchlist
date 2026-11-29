@@ -92,9 +92,41 @@ async function fetchQuotes(tickers) {
   return bySymbol
 }
 
+/**
+ * Repariert zwei bekannte Yahoo-Datenfehler in der Kurshistorie:
+ *  1) Aktiensplits, die in den Schlusskursen nicht bereinigt sind (Kurssprung entspricht dem Split-Verhältnis):
+ *     frühere Kurse werden umgerechnet. Bereits bereinigte Historien bleiben unverändert.
+ *  2) Einheitenwechsel mitten in der Historie (Pence/Pfund, Cent/Dollar): ein Tagessprung um fast genau
+ *     Faktor 100 ist kein Kursverlauf; der spätere Abschnitt wird an die frühere Einheit angeglichen.
+ */
+function repairHistory(history, splits) {
+  const h = history.map(([d, c]) => [d, c])
+  for (const sp of splits ?? []) {
+    const r = sp.numerator / sp.denominator
+    if (!r || r === 1) continue
+    const sd = sp.date.toISOString().slice(0, 10)
+    // Am Split-Tag selbst fehlt oft ein Kurs (wird fortgeschrieben), der Sprung kommt dann erst am Folgetag
+    const k0 = h.findIndex(([d]) => d >= sd)
+    if (k0 <= 0) continue
+    for (let k = k0; k < Math.min(h.length, k0 + 5); k++) {
+      const jump = h[k][1] / h[k - 1][1]
+      if (Math.abs(jump * r - 1) < 0.15) {
+        for (let i = 0; i < k; i++) h[i][1] = Math.round((h[i][1] / r) * 10000) / 10000
+        break
+      }
+    }
+  }
+  for (let i = 1; i < h.length; i++) {
+    const ratio = h[i][1] / h[i - 1][1]
+    if (ratio > 0.0095 && ratio < 0.0105) for (let j = i; j < h.length; j++) h[j][1] = Math.round(h[j][1] * 100 * 10000) / 10000
+    else if (ratio > 95 && ratio < 105) for (let j = i; j < h.length; j++) h[j][1] = Math.round((h[j][1] / 100) * 10000) / 10000
+  }
+  return h
+}
+
 async function fetchHistory(ticker) {
   const res = await withRetry(`Chart ${ticker}`, () =>
-    yahooFinance.chart(ticker, { period1: periodStart(), interval: '1d' })
+    yahooFinance.chart(ticker, { period1: periodStart(), interval: '1d', events: 'div|split' })
   )
   if (!res?.quotes?.length) return null
   const history = []
@@ -105,7 +137,7 @@ async function fetchHistory(ticker) {
     lastClose = close
     history.push([q.date.toISOString().slice(0, 10), Math.round(close * 10000) / 10000])
   }
-  return history
+  return repairHistory(history, res.events?.splits)
 }
 
 // --- Historische Wechselkurse (CCY pro 1 EUR) -----------------------------
